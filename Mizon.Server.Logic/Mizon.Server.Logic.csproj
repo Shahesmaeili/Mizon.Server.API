@@ -2,6 +2,7 @@
 
   <PropertyGroup>
 	  <TargetFramework>net11.0</TargetFramework>
+	  <Features Condition="'$(UseRuntimeAsync)' != 'false'">$(Features);runtime-async=on</Features>
 	  <ImplicitUsings>enable</ImplicitUsings>
 	  <Nullable>enable</Nullable>
 	  <!-- Publishing belongs to the executable; keep this library checked for trimming/AOT. -->
