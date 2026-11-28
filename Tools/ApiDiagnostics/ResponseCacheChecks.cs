@@ -53,7 +53,7 @@ internal static class ResponseCacheChecks
         });
         app.UseMizonRequestLocalization();
         app.UseOutputCache();
-        foreach (var path in new[] { "/Musics/Music", "/Clients/Me", "/Clients/ClientMoodTypes", "/Search/Global", "/fixture/unlisted" })
+        foreach (var path in new[] { "/Musics/Music", "/Clients/Me", "/Clients/ClientMoodTypes", "/Clients/ClientMoodPreviews", "/Search/Global", "/fixture/unlisted" })
             app.MapGet(path, (HttpContext context) => fixture.HandleAsync(context));
         foreach (var path in new[] { "/Musics/MusicLibrary", "/Musics/MusicView", "/Musics/MusicPlaylistMembership" })
             app.MapPost(path, (HttpContext context) => fixture.HandleAsync(context));
@@ -96,6 +96,15 @@ internal static class ResponseCacheChecks
             var sharedAgain = await SendAsync("/Clients/ClientMoodTypes?case=catalog", client: Fixture.ClientTwo, session: Fixture.SessionTwo);
             Require(shared.Body == sharedAgain.Body && fixture.Count("catalog") == 1,
                 "explicitly shared catalogs can reuse bytes across authenticated users");
+            const string previewBatch = "/Clients/ClientMoodPreviews?case=mood-preview&MediaPublicIds=fixture";
+            var previews = await SendAsync(previewBatch, device: "device-one");
+            var cachedPreviews = await SendAsync(previewBatch, client: Fixture.ClientTwo, session: Fixture.SessionTwo, device: "device-two");
+            Require(previews.Body == cachedPreviews.Body && cachedPreviews.Age.HasValue && fixture.Count("mood-preview") == 1,
+                "mood previews share a cached batch across authenticated devices");
+            Require((await SendAsync(previewBatch, authenticated: false)).Status == HttpStatusCode.Unauthorized,
+                "a warm preview batch still requires authentication");
+            Require((await SendAsync(previewBatch + "-other")).Body != previews.Body && fixture.Count("mood-preview") == 2,
+                "a different set of preview IDs gets a separate output cache entry");
             var anonymous = await SendAsync("/Musics/Music?case=get&MusicPublicId=one", authenticated: false);
             Require(anonymous.Status == HttpStatusCode.Unauthorized, "warm cache never bypasses authentication");
             Console.WriteLine("PASS response cache: actual GET hits, query/client/session isolation, shared catalog and authorization ordering.");

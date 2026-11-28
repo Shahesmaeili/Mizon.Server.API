@@ -10,7 +10,8 @@ public enum ResponseCacheDomain
     Stories, Profiles, Following, Relationships, Taxonomies, Identity
 }
 
-public sealed record ResponseCacheRule(Type OperationType, TimeSpan Duration, bool Shared, ResponseCacheDomain[] Domains);
+public sealed record ResponseCacheRule(Type OperationType, TimeSpan Duration, bool Shared, ResponseCacheDomain[] Domains,
+    bool VaryByDevice = true);
 
 public static class ResponseCacheCatalog
 {
@@ -20,7 +21,8 @@ public static class ResponseCacheCatalog
     {
         ["GET /Clients/Me"] = User<MeOperation>(15, ResponseCacheDomain.Profiles),
         ["GET /Clients/ClientProfile"] = User<ClientProfileOperation>(30, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
-        ["GET /Clients/ClientMoodTypes"] = Shared<ClientMoodTypesOperation>(1800, ResponseCacheDomain.Taxonomies),
+        ["GET /Clients/ClientMoodTypes"] = MoodCatalog<ClientMoodTypesOperation>(),
+        ["GET /Clients/ClientMoodPreviews"] = MoodCatalog<ClientMoodPreviewsOperation>(),
         ["POST /Clients/FollowingActivities"] = User<FollowingActivitiesOperation>(5, ResponseCacheDomain.Following, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
         ["GET /Musics/Music"] = User<MusicOperation>(10, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters),
         ["GET /Musics/MusicContributors"] = Shared<MusicContributorOperation>(300, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Profiles),
@@ -78,4 +80,6 @@ public static class ResponseCacheCatalog
         new(typeof(T), TimeSpan.FromSeconds(seconds), false, [.. domains, ResponseCacheDomain.Identity]);
     private static ResponseCacheRule Shared<T>(int seconds, params ResponseCacheDomain[] domains) =>
         new(typeof(T), TimeSpan.FromSeconds(seconds), true, domains);
+    private static ResponseCacheRule MoodCatalog<T>() =>
+        new(typeof(T), TimeSpan.FromMinutes(30), true, [ResponseCacheDomain.Taxonomies], VaryByDevice: false);
 }

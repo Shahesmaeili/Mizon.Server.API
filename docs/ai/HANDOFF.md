@@ -1,5 +1,18 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Batch mood previews — 2026-11-28
+
+The authenticated `GET /Clients/ClientMoodPreviews` returns a map of preview IDs
+to encoded images. Each request takes up to 32 existing preview IDs. The
+operation reads active mood previews from the allowed local media store and
+limits each image to 32 KiB. The authenticated output cache shares mood
+catalog and preview responses across devices for 30 minutes. Preview sets
+have separate cache keys.
+
+The .NET SDK and Windows picker consume the additive route. Release build
+and synthetic Kestrel cache and media checks passed. Live database-backed
+preview delivery was not exercised.
+
 ## Public peer media manifests — 2026-11-21
 
 The authenticated manifest route enables verified peer ranges for explicitly

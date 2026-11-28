@@ -40,10 +40,11 @@ public sealed class MizonResponseCachePolicy(ResponseCacheVersions versions, IOp
         // query tokens are never stored in plain text in the cache key.
         context.CacheVaryByRules.QueryKeys = StringValues.Empty;
         context.CacheVaryByRules.VaryByValues["query"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.QueryString.Value ?? "")));
-        context.CacheVaryByRules.HeaderNames = new StringValues([
+        context.CacheVaryByRules.HeaderNames = rule.VaryByDevice ? new StringValues([
             "Accept", "Accept-Encoding", "Accept-Language", "Content-Type", "Origin",
             "Mizon-Device-Identifier", "Mizon-Device-Model", "Mizon-Device-Name",
-            "Mizon-Device-Username", "Mizon-Platform-Version", "Mizon-OS-Version"]);
+            "Mizon-Device-Username", "Mizon-Platform-Version", "Mizon-OS-Version"])
+            : new StringValues(["Accept", "Accept-Encoding", "Accept-Language", "Content-Type", "Origin"]);
         if (!rule.Shared)
             context.CacheVaryByRules.VaryByValues["identity"] = $"{metadata.ClientPublicId:N}:{metadata.SessionPublicId:N}";
         var snapshot = versions.Capture(rule.Domains);
