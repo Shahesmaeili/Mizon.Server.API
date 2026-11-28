@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using System.Text.Unicode;
 using Mizon.Server.Logic.Requests.Medias;
 using Mizon.Server.Logic.Requests.Persons;
 
@@ -111,6 +112,7 @@ public static class OperationInputValidation
             return Error(1001);
         var isEmail = !string.IsNullOrWhiteSpace(login.EmailAddress);
         var identifier = (isEmail ? login.EmailAddress : login.Username)!;
+        if (!Utf16.IsValid(identifier)) return Error(1001);
         try
         {
             var normalized = identifier.Trim().Normalize(NormalizationForm.FormKC);

@@ -12,6 +12,11 @@
 - Include meaningful MCP permission, failure/cancellation and lifecycle checks in the feature's completion criteria. Use synthetic data/test doubles for writes unless the task already authorizes the real change; do not submit real accounts/forms just for testing.
 - Headless MCP tests do not replace visual, animation or UI performance checks. Do not run Windows UI automation unless the user requests it; report any unverified cases.
 
+## API review
+
+- The [server API review](docs/ai/API.md) is required for every endpoint. Keep the server and SDK cache matrix, validation tests, and dependent write invalidation in sync.
+- Prefer applicable .NET 11 features and use measured evidence for Runtime Async opt-ins and hot-path performance changes.
+
 ## Shared collaboration and publication
 
 - Read [COLLABORATION.md](docs/ai/COLLABORATION.md), [PROJECT.md](docs/ai/PROJECT.md) and [HANDOFF.md](docs/ai/HANDOFF.md) before editing. The shared guide is authoritative here and copied identically into the related repositories.

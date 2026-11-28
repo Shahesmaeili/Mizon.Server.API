@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Routing;
@@ -105,6 +106,7 @@ internal static class RequestInputValidationChecks
                 "GET /Musics/MusicGenreTypes", "GET /Musics/MusicReactionTypes"
             ];
 
+            VerifyCacheCoverage(app);
             var mapped = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
                 .OfType<RouteEndpoint>()
                 .SelectMany(endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods
@@ -157,6 +159,31 @@ internal static class RequestInputValidationChecks
             if (language is not null) request.Headers.Add("Accept-Language", language);
             if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             return await http.SendAsync(request);
+        }
+    }
+
+    private static void VerifyCacheCoverage(IEndpointRouteBuilder routes)
+    {
+        var liveReads = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "/Search/Global", "/Clients/Sessions", "/Medias/MediaContent", "/Medias/PeerManifest"
+        };
+        var readPosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "/Clients/FollowingActivities", "/Musics/MusicLibrary", "/Musics/MusicPlaylists",
+            "/Musics/MusicPlaylistDetails", "/Musics/MusicFeatures"
+        };
+        foreach (var route in routes.DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>())
+        {
+            var path = route.RoutePattern.RawText!;
+            var context = new DefaultHttpContext();
+            context.SetEndpoint(route);
+            foreach (var method in route.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods)
+            {
+                context.Request.Method = method;
+                var cacheable = method == "GET" && !liveReads.Contains(path) || method == "POST" && readPosts.Contains(path);
+                Require((ResponseCacheCatalog.GetRule(context) is not null) == cacheable, $"{method} {path} uses its declared cache policy");
+            }
         }
     }
 
@@ -243,6 +270,8 @@ internal static class RequestInputValidationChecks
         };
         Require(OperationInputValidation.Validate(new LoginRequest { Username = "fixture", Password = "short" }, device) is null,
             "historical nonempty login passwords remain valid");
+        Require(OperationInputValidation.Validate(new LoginRequest { Username = "\ud800", Password = "short" }, device)?.Code == 1001,
+            "ill-formed UTF-16 logins are rejected before normalization or database access");
         Require(OperationInputValidation.Validate(new ClientMoodRequest(), null) is null,
             "explicit empty mood content clears a mood");
         Require(OperationInputValidation.Validate(new ClientMoodPreviewsRequest { MediaPublicIds = $"{id},{id}" }, null) is null,

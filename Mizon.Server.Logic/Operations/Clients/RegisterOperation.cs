@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using System.Text.Unicode;
 using Microsoft.Data.SqlClient;
 
 namespace Mizon.Server.Logic.Operations.Clients;
@@ -146,6 +147,9 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
             return InvalidInput(OperationErrorLocalization.RegistrationEmail);
         if (content.Password is null || content.Password.Length is < 8 or > 128)
             return InvalidInput(OperationErrorLocalization.RegistrationPassword);
+
+        if (!Utf16.IsValid(content.Username) || !Utf16.IsValid(content.EmailAddress))
+            return InvalidInput(OperationErrorLocalization.RegistrationInvalidCharacters);
 
         try
         {

@@ -16,6 +16,11 @@ because analyzers and source-generated JSON are enabled. See
 [Mizon.Server.API/PERFORMANCE.md](../../Mizon.Server.API/PERFORMANCE.md) and
 [Logic performance](../../Mizon.Server.Logic/PERFORMANCE.md).
 
+## Mandatory endpoint review
+
+Every API endpoint must follow the [required API review](API.md), including
+server input validation and a reviewed server/SDK cache policy.
+
 ## Current feature surface
 
 Current operations include account login/registration/profile/mood, music detail,

@@ -37,6 +37,10 @@ public static class ResponseCacheCatalog
         ["GET /Musics/MusicAlbumMusics"] = User<MusicAlbumMusicsOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles),
         ["GET /Musics/MusicContributorMusics"] = User<MusicContributorMusicsOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles),
         ["GET /Musics/MusicComments"] = User<MusicCommentsOperation>(10, ResponseCacheDomain.MusicComments, ResponseCacheDomain.Profiles, ResponseCacheDomain.MusicContent),
+        ["GET /Musics/MusicCommentTagSearch"] = User<MusicCommentTagSearchOperation>(20, ResponseCacheDomain.Profiles, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Relationships),
+        ["GET /Persons/FeaturedPersons"] = User<FeaturedPersonsOperation>(15, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships, ResponseCacheDomain.Following),
+        ["GET /Persons/PersonProfile"] = User<PersonProfileOperation>(15, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
+        ["GET /Persons/PersonMusics"] = User<PersonMusicsOperation>(15, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
         ["POST /Musics/MusicPlaylists"] = User<MusicPlaylistsOperation>(10, ResponseCacheDomain.Playlists, ResponseCacheDomain.MusicContent),
         ["POST /Musics/MusicLibrary"] = User<MusicLibraryOperation>(10, ResponseCacheDomain.Playlists, ResponseCacheDomain.MusicContent),
         ["POST /Musics/MusicPlaylistDetails"] = User<MusicPlaylistDetailsOperation>(10, ResponseCacheDomain.Playlists, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
@@ -45,17 +49,21 @@ public static class ResponseCacheCatalog
         ["GET /Stories/MusicStories"] = User<MusicStoriesOperation>(5, ResponseCacheDomain.Stories, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
         ["GET /Stories/StoryDetails"] = User<StoryDetailsOperation>(3, ResponseCacheDomain.Stories, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships, ResponseCacheDomain.MusicContent),
         ["GET /Medias/Media"] = Shared<MediaOperation>(60, ResponseCacheDomain.MusicContent),
-        // /Search/Global stays streamed and uncached.
+        // Search streams, live sessions, byte ranges and the current peer
+        // manifest remain on their normal transport/authorization paths.
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private static readonly FrozenDictionary<Type, ResponseCacheDomain[]> Writes = new Dictionary<Type, ResponseCacheDomain[]>
     {
-        // New accounts/sessions have new identity keys. Public login attempts
-        // must not be able to flush other users' existing personal responses.
+        // Login and registration establish fresh identity keys.
         [typeof(LoginOperation)] = [],
         [typeof(RegisterOperation)] = [],
         [typeof(LogoutOperation)] = [ResponseCacheDomain.Identity],
         [typeof(PersonFollowOperation)] = [ResponseCacheDomain.Relationships],
+        [typeof(TerminateSessionOperation)] = [],
+        [typeof(TerminateOtherSessionsOperation)] = [],
+        [typeof(UpdateSessionInactivityOperation)] = [],
+        [typeof(ConfirmSessionOperation)] = [],
         [typeof(ClientMoodOperation)] = [ResponseCacheDomain.Profiles],
         [typeof(MusicLikeOperation)] = [ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Following],
         [typeof(MusicViewOperation)] = [ResponseCacheDomain.MusicCounters],

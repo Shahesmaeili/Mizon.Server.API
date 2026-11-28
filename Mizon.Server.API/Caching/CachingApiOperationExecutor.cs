@@ -25,7 +25,7 @@ public sealed class CachingApiOperationExecutor(ApiOperationExecutor inner, IHtt
         {
             var response = await inner.ExecuteAsync<TOperation, TRequest, TResponse>(request, metadata, cancellationToken);
             if (response.Error is { } error) OperationErrorLocalization.Apply(error);
-            if (accessor.HttpContext is { } http && ResponseCacheCatalog.GetRule(http)?.OperationType == typeof(TOperation))
+            if (accessor.HttpContext is { } http && http.Features.Get<ResponseCacheRequestState>()?.Rule.OperationType == typeof(TOperation))
             {
                 var path = response.Content switch
                 {

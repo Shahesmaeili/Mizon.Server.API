@@ -19,7 +19,11 @@ public sealed class MizonResponseCachePolicy(ResponseCacheVersions versions, IOp
         var http = context.HttpContext;
         var request = http.Request;
         var rule = ResponseCacheCatalog.GetRule(http);
-        if (!options.Value.Enabled || rule is null || http.User.Identity?.IsAuthenticated != true) return;
+        if (rule is null) return;
+        // Authorized data stays private to Mizon's caches, including when
+        // the server store is disabled or a request explicitly bypasses it.
+        http.Response.Headers.CacheControl = "private, no-store";
+        if (!options.Value.Enabled || http.User.Identity?.IsAuthenticated != true) return;
         var metadata = http.RequestServices.GetRequiredService<RequestMetadata>();
         if (metadata.ClientId is null || metadata.ClientPublicId is null || metadata.SessionPublicId is null) return;
         if (request.Headers.ContainsKey("Range") || request.QueryString.Value?.Length > 16384) return;
@@ -61,8 +65,7 @@ public sealed class MizonResponseCachePolicy(ResponseCacheVersions versions, IOp
         context.AllowLocking = true;
         context.ResponseExpirationTimeSpan = rule.Duration;
         http.Features.Set(new ResponseCacheRequestState(context, rule, snapshot, clock));
-        // Caching is server-only. Browsers/proxies must not retain personal data.
-        http.Response.Headers.CacheControl = "private, no-store";
+
     }
 
     public ValueTask ServeFromCacheAsync(OutputCacheContext context, CancellationToken cancellationToken) => ValueTask.CompletedTask;

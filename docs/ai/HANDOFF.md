@@ -1,5 +1,12 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Safe read caching and Runtime Async benchmark — 2026-11-28
+
+Server and SDK reads share an absolute freshness deadline, including cache
+hits. Person reads and comment tag lookups have explicit output policies.
+See the [cache matrix](../../Mizon.Server.API/Caching/README.md) and
+[Runtime Async measurements](tasks/2026-11-28-runtime-async-benchmark.md).
+
 ## API request validation — 2026-11-28
 
 HTTP operations check bound inputs before operation resolution and cache

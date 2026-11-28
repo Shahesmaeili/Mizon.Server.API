@@ -53,7 +53,7 @@ internal static class ResponseCacheChecks
         });
         app.UseMizonRequestLocalization();
         app.UseOutputCache();
-        foreach (var path in new[] { "/Musics/Music", "/Clients/Me", "/Clients/ClientMoodTypes", "/Clients/ClientMoodPreviews", "/Search/Global", "/fixture/unlisted" })
+        foreach (var path in new[] { "/Musics/Music", "/Clients/Me", "/Clients/ClientMoodTypes", "/Clients/ClientMoodPreviews", "/Persons/PersonProfile", "/Musics/MusicCommentTagSearch", "/Search/Global", "/fixture/unlisted" })
             app.MapGet(path, (HttpContext context) => fixture.HandleAsync(context));
         foreach (var path in new[] { "/Musics/MusicLibrary", "/Musics/MusicView", "/Musics/MusicPlaylistMembership" })
             app.MapPost(path, (HttpContext context) => fixture.HandleAsync(context));
@@ -70,6 +70,8 @@ internal static class ResponseCacheChecks
             var cached = await SendAsync("/Musics/Music?case=get&MusicPublicId=one");
             Require(first.Body == cached.Body && fixture.Count("get") == 1, "GET response bytes are cached");
             Require(cached.Age.HasValue, "cache hit is served by the actual output middleware");
+            Require(first.Deadline is not null && cached.Deadline == first.Deadline,
+                "a cache hit advertises the original absolute deadline");
             Require(cached.CacheControl?.Contains("no-store", StringComparison.OrdinalIgnoreCase) == true,
                 "personal responses are not advertised for browser/proxy caching");
 
@@ -105,6 +107,15 @@ internal static class ResponseCacheChecks
                 "a warm preview batch still requires authentication");
             Require((await SendAsync(previewBatch + "-other")).Body != previews.Body && fixture.Count("mood-preview") == 2,
                 "a different set of preview IDs gets a separate output cache entry");
+            foreach (var path in new[] { "/Persons/PersonProfile", "/Musics/MusicCommentTagSearch" })
+            {
+                var url = path + "?case=" + path;
+                var a = await SendAsync(url);
+                var b = await SendAsync(url);
+                var anotherAccount = await SendAsync(url, client: Fixture.ClientTwo, session: Fixture.SessionTwo);
+                Require(a.Body == b.Body && b.Deadline is not null && anotherAccount.Body != a.Body,
+                    path + " caches read-only data with account isolation");
+            }
             var anonymous = await SendAsync("/Musics/Music?case=get&MusicPublicId=one", authenticated: false);
             Require(anonymous.Status == HttpStatusCode.Unauthorized, "warm cache never bypasses authentication");
             Console.WriteLine("PASS response cache: actual GET hits, query/client/session isolation, shared catalog and authorization ordering.");
@@ -134,7 +145,7 @@ internal static class ResponseCacheChecks
             Require(original.Body != refreshed.Body && (await SendAsync("/Musics/Music?case=revalidate")).Body == refreshed.Body,
                 "no-cache refreshes the stored response");
             var notStored = await SendAsync("/Musics/Music?case=revalidate", cacheControl: "no-store");
-            Require(notStored.Body != refreshed.Body && (await SendAsync("/Musics/Music?case=revalidate")).Body == refreshed.Body,
+            Require(notStored.Deadline is null && notStored.Body != refreshed.Body && (await SendAsync("/Musics/Music?case=revalidate")).Body == refreshed.Body,
                 "no-store bypasses lookup and does not replace stored bytes");
 
             foreach (var (path, label, body) in new[]
@@ -148,6 +159,7 @@ internal static class ResponseCacheChecks
                 ("/Musics/Music", "cookie", (string?)null),
                 ("/Musics/Music", "no-outcome", (string?)null),
                 ("/Musics/Music", "expired", (string?)null),
+                ("/Musics/Music", "skip-content", (string?)null),
                 ("/Musics/Music", "large-response", (string?)null)
             })
             {
@@ -155,6 +167,7 @@ internal static class ResponseCacheChecks
                 var a = await SendAsync(url, body: body);
                 var b = await SendAsync(url, body: body);
                 Require(a.Body != b.Body && fixture.Count(label) == 2, label + " response is never cached");
+                if (label != "large-response") Require(a.Deadline is null && b.Deadline is null, label + " has no SDK cache lease");
             }
             Console.WriteLine("PASS response cache: writes, unknown routes, search stream, HTTP200 business errors, failures, cookies and expired data bypass storage.");
 
@@ -236,8 +249,9 @@ internal static class ResponseCacheChecks
                 ? new UnknownLengthContent(body)
                 : new StringContent(body, Encoding.UTF8, "application/json");
             using var response = await http.SendAsync(request, token);
+            var deadline = response.Headers.TryGetValues("Mizon-Cache-Until", out var values) ? values.Single() : null;
             return new Reply(response.StatusCode, await response.Content.ReadAsStringAsync(token),
-                response.Headers.Age, response.Headers.CacheControl?.ToString(), response.Content.Headers.ContentLanguage.SingleOrDefault());
+                response.Headers.Age, response.Headers.CacheControl?.ToString(), response.Content.Headers.ContentLanguage.SingleOrDefault(), deadline);
         }
     }
 
@@ -249,7 +263,7 @@ internal static class ResponseCacheChecks
         if (!condition) throw new InvalidOperationException("Response cache: " + check);
     }
 
-    private sealed record Reply(HttpStatusCode Status, string Body, TimeSpan? Age, string? CacheControl, string? Language);
+    private sealed record Reply(HttpStatusCode Status, string Body, TimeSpan? Age, string? CacheControl, string? Language, string? Deadline);
 
     private sealed class UnknownLengthContent : HttpContent
     {
@@ -302,7 +316,7 @@ internal static class ResponseCacheChecks
                 "expired" => DateTimeOffset.UtcNow.AddSeconds(-1),
                 _ => null
             };
-            if (label != "no-outcome") ResponseCacheOutcome.Set(context, label != "error", expiresAt);
+            if (label != "no-outcome") ResponseCacheOutcome.Set(context, label != "error", expiresAt, skipCache: label == "skip-content");
             using var reader = new StreamReader(context.Request.Body, Encoding.UTF8, leaveOpen: true);
             var body = await reader.ReadToEndAsync(context.RequestAborted);
             var reply = new CacheFixtureReply(call, Hash(body), label == "large-response" ? new string('x', 3 * 1024 * 1024) : null, expiresAt);
