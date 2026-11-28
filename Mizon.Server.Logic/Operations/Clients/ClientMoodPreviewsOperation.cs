@@ -6,7 +6,7 @@ namespace Mizon.Server.Logic.Operations.Clients;
 public sealed class ClientMoodPreviewsOperation(MizonDatabaseContext database, LocalMediaContentStore store)
     : IApiOperation<ClientMoodPreviewsRequest, ClientMoodPreviewsResponse>
 {
-    private const int MaximumImages = 32;
+    internal const int MaximumImages = 32;
     private const int MaximumImageBytes = 32 * 1024;
 
     public async Task<BaseApiResponse<ClientMoodPreviewsResponse>> HandleAsync(
@@ -15,21 +15,15 @@ public sealed class ClientMoodPreviewsOperation(MizonDatabaseContext database, L
         if (requestMetadata?.ClientId is null)
             return new() { Error = new() { Code = OperationErrorCodes.Clients.ClientSessionNotFound } };
 
-        if (request.Content?.MediaPublicIds is not { Length: > 0 and <= MaximumImages * 37 } query)
+        Span<Guid> ids = stackalloc Guid[MaximumImages];
+        if (!TryParseIds(request.Content?.MediaPublicIds, ids, out var count))
             return InvalidRequest();
-        var parts = query.Split(',');
-        if (parts.Length > MaximumImages) return InvalidRequest();
-        var ids = new HashSet<Guid>();
-        foreach (var part in parts)
-        {
-            if (!Guid.TryParseExact(part, "D", out var id) || id == Guid.Empty) return InvalidRequest();
-            ids.Add(id);
-        }
+        var publicIds = ids[..count].ToArray();
 
         var previews = await database.ClientMoodTypes.AsNoTracking()
             .Where(mood => mood.IsActive)
             .Where(mood => mood.PreviewMedia != null)
-            .Where(mood => ids.Contains(mood.PreviewMedia!.PublicId))
+            .Where(mood => publicIds.Contains(mood.PreviewMedia!.PublicId))
             .Where(mood => mood.PreviewMedia!.FileSize > 0)
             .Where(mood => mood.PreviewMedia!.FileSize <= MaximumImageBytes)
             .Select(mood => new MediaResponse
@@ -52,6 +46,23 @@ public sealed class ClientMoodPreviewsOperation(MizonDatabaseContext database, L
         }
 
         return new() { Content = result };
+    }
+
+    internal static bool TryParseIds(string? query, Span<Guid> ids, out int count)
+    {
+        count = 0;
+        if (query is not { Length: > 0 and <= MaximumImages * 37 }) return false;
+
+        ReadOnlySpan<char> text = query;
+        Span<Range> ranges = stackalloc Range[MaximumImages + 1];
+        var parts = text.Split(ranges, ',', StringSplitOptions.None);
+        if (parts > MaximumImages) return false;
+        foreach (var range in ranges[..parts])
+        {
+            if (!Guid.TryParseExact(text[range], "D", out ids[count]) || ids[count] == Guid.Empty) return false;
+            count++;
+        }
+        return true;
     }
 
     private static BaseApiResponse<ClientMoodPreviewsResponse> InvalidRequest() =>

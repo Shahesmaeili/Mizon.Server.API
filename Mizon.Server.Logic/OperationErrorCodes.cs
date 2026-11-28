@@ -2,6 +2,10 @@
 
 internal static class OperationErrorCodes
 {
+    public const int InvalidInput = 9000;
+    public const int InvalidSession = 4600;
+    public const int InvalidInactivity = 4604;
+
     internal static class Clients
     {
         public const int ClientSessionNotFound = 20000;

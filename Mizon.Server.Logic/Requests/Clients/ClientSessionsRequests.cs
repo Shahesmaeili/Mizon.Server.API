@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Mizon.Server.Logic.Requests.Clients;
 
 public sealed class ClientSessionsRequest : IApiRequest;
@@ -15,5 +17,6 @@ public sealed class TerminateSessionRequest : IApiRequest
 
 public sealed class UpdateSessionInactivityRequest : IApiRequest
 {
+    [JsonRequired]
     public int InactivityDays { get; init; }
 }

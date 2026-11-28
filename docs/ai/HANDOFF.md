@@ -1,5 +1,12 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## API request validation — 2026-11-28
+
+HTTP operations check bound inputs before operation resolution and cache
+invalidation. Request rules and tests are required for new routes. See
+[request validation and coverage](tasks/2026-11-28-api-input-validation.md)
+and the separate [Runtime Async rollout](tasks/2026-11-28-runtime-async.md).
+
 ## Batch mood previews — 2026-11-28
 
 The authenticated `GET /Clients/ClientMoodPreviews` returns a map of preview IDs

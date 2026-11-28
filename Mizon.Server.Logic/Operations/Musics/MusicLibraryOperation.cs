@@ -89,7 +89,7 @@ public sealed class MusicLibraryOperation(MizonDatabaseContext mizonDatabaseCont
     private static string CreateCursor(DateTimeOffset activity, int id) =>
         FormattableString.Invariant($"{activity.UtcTicks}:{id}");
 
-    private static bool TryReadCursor(string cursor, out DateTimeOffset activity, out int id)
+    internal static bool TryReadCursor(string cursor, out DateTimeOffset activity, out int id)
     {
         activity = default;
         id = 0;

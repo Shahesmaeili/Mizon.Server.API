@@ -10,6 +10,7 @@ internal sealed class ClientEndpoints
         new Register().Map(app);
         new Me().Map(app);
         new ClientMoodTypes().Map(app);
+        new ClientMoodPreviews().Map(app);
         new ClientMood().Map(app);
         new ClientProfile().Map(app);
         new FollowingActivities().Map(app);

@@ -19,6 +19,7 @@ internal static class SignalRChecks
         Require(first.Messages.Any(message => message.Method == "UnregistrationConfirmed"), "first device can unregister");
         Require(second.Messages.Any(message => message.Method == "UnregistrationConfirmed"), "same user's second device unregisters independently");
         await ExpectHubError(() => first.Hub.RegisterDevice(string.Empty));
+        await ExpectHubError(() => first.Hub.RegisterDevice("   "));
 
         var presence = await first.Hub.SetWindowPresence(true, 2);
         Require(presence.ClientPublicId == client && presence.ConnectionId == first.Context.ConnectionId
@@ -53,7 +54,11 @@ internal static class SignalRChecks
         var group = $"Music:{music}";
         await first.Hub.JoinEntity("music", music);
         await second.Hub.JoinEntity("Music", music);
-        Require(first.Groups.Contains(first.Context.ConnectionId, group), "Music group name is canonical");
+        await ExpectHubError(() => first.Hub.JoinEntity("Music", Guid.Empty));
+        await ExpectHubError(() => first.Hub.JoinEntity("Music:invalid", music));
+        await ExpectHubError(() => first.Hub.UpdateMusicPlayback(music, -1, true));
+        await ExpectHubError(() => first.Hub.UpdateMusicPlayback(music, long.MaxValue, true));
+        Require(first.Groups.Contains(first.Context.ConnectionId, group), "Rejected input preserves canonical Music membership");
         Require(second.LastCount(music) == 2, "viewer count includes both case variants");
         var snapshot = second.Messages.Last(message => message.Method == "MusicListenersSnapshot");
         Require((Guid)snapshot.Arguments[0]! == music, "snapshot music argument preserved");

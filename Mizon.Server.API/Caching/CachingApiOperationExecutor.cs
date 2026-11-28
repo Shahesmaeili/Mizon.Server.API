@@ -12,6 +12,14 @@ public sealed class CachingApiOperationExecutor(ApiOperationExecutor inner, IHtt
         where TRequest : IApiRequest
         where TResponse : IApiResponse
     {
+        // This HTTP executor validates even when output caching is disabled.
+        cancellationToken.ThrowIfCancellationRequested();
+        if (OperationInputValidation.Validate(request.Content, metadata) is { } validationError)
+        {
+            OperationErrorLocalization.Apply(validationError);
+            return new() { Error = validationError };
+        }
+
         var invalidations = ResponseCacheCatalog.GetInvalidatedDomains(typeof(TOperation));
         try
         {
@@ -36,7 +44,7 @@ public sealed class CachingApiOperationExecutor(ApiOperationExecutor inner, IHtt
         finally
         {
             // Also cover a write committed before a subsequent read/serialization
-            // error. Invalid attempts may evict unnecessarily but never serve stale data.
+            // error after the input has passed validation.
             if (invalidations is not null) await versions.InvalidateAsync(invalidations);
         }
     }

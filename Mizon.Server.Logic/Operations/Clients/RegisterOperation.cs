@@ -13,48 +13,15 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         RequestMetadata? requestMetadata,
         CancellationToken cancellationToken)
     {
-        var content = request.Content;
-        if (content is null)
-            return InvalidInput(OperationErrorLocalization.RegistrationRequired);
-
-        var firstName = content.FirstName?.Trim();
-        var lastName = content.LastName?.Trim();
-        if (!IsNameValid(firstName) || !IsNameValid(lastName))
-            return InvalidInput(OperationErrorLocalization.RegistrationName);
-
-        // Bound identifiers before normalization as well as afterwards.
-        if (string.IsNullOrWhiteSpace(content.Username) || content.Username.Length > 128)
-            return InvalidInput(OperationErrorLocalization.RegistrationUsername);
-        if (string.IsNullOrWhiteSpace(content.EmailAddress) || content.EmailAddress.Length > 256)
-            return InvalidInput(OperationErrorLocalization.RegistrationEmail);
-        if (content.Password is null || content.Password.Length is < 8 or > 128)
-            return InvalidInput(OperationErrorLocalization.RegistrationPassword);
-
-        string username;
-        string email;
-        try
-        {
-            username = content.Username.Trim().Normalize(NormalizationForm.FormKC).ToLowerInvariant();
-            email = content.EmailAddress.Trim().Normalize(NormalizationForm.FormKC).ToLowerInvariant();
-        }
-        catch (ArgumentException)
-        {
-            return InvalidInput(OperationErrorLocalization.RegistrationInvalidCharacters);
-        }
-
-        if (username.Length is < 3 or > 32 || username.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '_' and not '.'))
-            return InvalidInput(OperationErrorLocalization.RegistrationUsername);
-        if (email.Length > 128 || email.Any(c => !char.IsAscii(c) || char.IsWhiteSpace(c) || char.IsControl(c)) ||
-            !EmailAddressPattern().IsMatch(email) ||
-            !MailAddress.TryCreate(email, out var mailAddress) ||
-            !string.Equals(mailAddress.Address, email, StringComparison.OrdinalIgnoreCase))
-            return InvalidInput(OperationErrorLocalization.RegistrationEmail);
-
-        if (requestMetadata?.PlatformVersion is null || requestMetadata.OsVersion is null ||
-            requestMetadata.OsVersion.ToString().Length > 16 ||
-            !IsDeviceValueValid(requestMetadata.DeviceIdentifier) || !IsDeviceValueValid(requestMetadata.DeviceName) ||
-            !IsDeviceValueValid(requestMetadata.DeviceUsername) || !IsDeviceValueValid(requestMetadata.DeviceModel))
+        if (request.Content is not { } input)
+            return new() { Error = InvalidInput(OperationErrorLocalization.RegistrationRequired) };
+        if (ValidateInput(input, out var username, out var email) is { } validationError)
+            return new() { Error = validationError };
+        if (!HasValidDeviceInformation(requestMetadata) || requestMetadata.OsVersion is not { } osVersion)
             return Failure(1000, "Not valid request.", OperationErrorLocalization.DeviceInformationRequired);
+
+        var firstName = input.FirstName.Trim();
+        var lastName = input.LastName.Trim();
 
         var platformVersionId = await mizonDatabaseContext.PlatformVersions
             .AsNoTracking()
@@ -103,13 +70,13 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         cancellationToken.ThrowIfCancellationRequested();
         var salt = RandomNumberGenerator.GetBytes(16);
         // Do not trim or normalize passwords: this must match LoginOperation exactly.
-        var passwordHash = Rfc2898DeriveBytes.Pbkdf2(content.Password, salt, 100000, HashAlgorithmName.SHA256, 32);
+        var passwordHash = Rfc2898DeriveBytes.Pbkdf2(input.Password, salt, 100000, HashAlgorithmName.SHA256, 32);
         var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
         var session = new ClientSession
         {
             PublicId = Guid.CreateVersion7(),
             PlatformVersionId = platformVersionId.Value,
-            OsVersion = requestMetadata.OsVersion.ToString(),
+            OsVersion = osVersion.ToString(),
             DeviceIdentifier = requestMetadata.DeviceIdentifier!,
             DeviceName = requestMetadata.DeviceName!,
             DeviceUsername = requestMetadata.DeviceUsername!,
@@ -123,8 +90,8 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         var client = new Client
         {
             PublicId = Guid.CreateVersion7(),
-            FirstName = firstName!,
-            LastName = lastName!,
+            FirstName = firstName,
+            LastName = lastName,
             ClientUsernames = [new() { PublicId = Guid.CreateVersion7(), Username = username, IsActive = true }],
             ClientEmails = [new() { PublicId = Guid.CreateVersion7(), Email = email, IsActive = true, IsVerified = false }],
             ClientPasswords = [new() { Salt = salt, PasswordHash = passwordHash, IsActive = true }],
@@ -160,6 +127,54 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
             """, cancellationToken);
     }
 
+    internal static BaseApiError? ValidateInput(RegisterRequest? content, out string username, out string email)
+    {
+        username = string.Empty;
+        email = string.Empty;
+        if (content is null)
+            return InvalidInput(OperationErrorLocalization.RegistrationRequired);
+
+        var firstName = content.FirstName?.Trim();
+        var lastName = content.LastName?.Trim();
+        if (!IsNameValid(firstName) || !IsNameValid(lastName))
+            return InvalidInput(OperationErrorLocalization.RegistrationName);
+
+        // Bound identifiers before normalization as well as afterwards.
+        if (string.IsNullOrWhiteSpace(content.Username) || content.Username.Length > 128)
+            return InvalidInput(OperationErrorLocalization.RegistrationUsername);
+        if (string.IsNullOrWhiteSpace(content.EmailAddress) || content.EmailAddress.Length > 256)
+            return InvalidInput(OperationErrorLocalization.RegistrationEmail);
+        if (content.Password is null || content.Password.Length is < 8 or > 128)
+            return InvalidInput(OperationErrorLocalization.RegistrationPassword);
+
+        try
+        {
+            username = content.Username.Trim().Normalize(NormalizationForm.FormKC).ToLowerInvariant();
+            email = content.EmailAddress.Trim().Normalize(NormalizationForm.FormKC).ToLowerInvariant();
+        }
+        catch (ArgumentException)
+        {
+            return InvalidInput(OperationErrorLocalization.RegistrationInvalidCharacters);
+        }
+
+        if (username.Length is < 3 or > 32 || username.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '_' and not '.'))
+            return InvalidInput(OperationErrorLocalization.RegistrationUsername);
+        if (email.Length > 128 || email.Any(c => !char.IsAscii(c) || char.IsWhiteSpace(c) || char.IsControl(c)) ||
+            !EmailAddressPattern().IsMatch(email) ||
+            !MailAddress.TryCreate(email, out var mailAddress) ||
+            !string.Equals(mailAddress.Address, email, StringComparison.OrdinalIgnoreCase))
+            return InvalidInput(OperationErrorLocalization.RegistrationEmail);
+
+        return null;
+    }
+
+    internal static bool HasValidDeviceInformation([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] RequestMetadata? metadata) =>
+        metadata?.PlatformVersion is Guid platform && platform != Guid.Empty && metadata.OsVersion is not null
+        && metadata.OsVersion.ToString().Length <= 16
+        && IsDeviceValueValid(metadata.DeviceIdentifier) && IsDeviceValueValid(metadata.DeviceName)
+        && IsDeviceValueValid(metadata.DeviceUsername) && IsDeviceValueValid(metadata.DeviceModel);
+
+
     private static bool IsNameValid(string? value) =>
         value is { Length: > 0 and <= 60 } && !value.Any(char.IsControl);
 
@@ -169,8 +184,8 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
     [GeneratedRegex(@"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", RegexOptions.CultureInvariant)]
     private static partial Regex EmailAddressPattern();
 
-    private static BaseApiResponse<RegisterResponse> InvalidInput(string details) =>
-        Failure(OperationErrorCodes.Clients.InvalidRegistration, "Invalid registration details", details);
+    private static BaseApiError InvalidInput(string details) =>
+        new() { Code = OperationErrorCodes.Clients.InvalidRegistration, Details = details };
 
     private static BaseApiResponse<RegisterResponse> Failure(int code, string title, string details) => new()
     {

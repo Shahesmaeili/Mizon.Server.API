@@ -18,6 +18,10 @@ public static class OperationErrorLocalization
         var persian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa";
         var message = error.Code switch
         {
+            OperationErrorCodes.InvalidInput => ("Check the request fields", "مقادیر ورودی درخواست را بررسی کنید", null, null),
+            OperationErrorCodes.InvalidSession => ("Invalid session", "نشست معتبر نیست", null, null),
+            OperationErrorCodes.InvalidInactivity => ("Invalid inactivity period", "بازهٔ عدم فعالیت معتبر نیست", null, null),
+            OperationErrorCodes.Musics.InvalidMusicCommentRequest => ("Invalid comment request", "درخواست نظر معتبر نیست", null, null),
             100 => ("Client not found", "کاربر پیدا نشد", null, null),
             101 => ("Session not found", "نشست کاربر پیدا نشد", null, null),
             400 => ("ClientPublicId is required", "شناسهٔ عمومی کاربر الزامی است", null, null),

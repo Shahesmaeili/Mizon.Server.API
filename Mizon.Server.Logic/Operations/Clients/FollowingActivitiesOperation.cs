@@ -300,6 +300,9 @@ public sealed class FollowingActivitiesOperation(MizonDatabaseContext database)
         }
     }
 
+    internal static bool IsValidFilter(FollowingActivitiesRequest request) =>
+        request.Scope is "all" or "music" && ActivityCursor.TryParse(request.Cursor, request.Scope, out _);
+
     private static BaseApiResponse<FollowingActivitiesResponse> InvalidRequest() => new()
     {
         Error = new() { Code = OperationErrorCodes.Clients.InvalidFollowingActivitiesRequest }

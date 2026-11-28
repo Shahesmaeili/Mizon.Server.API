@@ -4,12 +4,15 @@ internal static class MusicCommentTags
 {
     internal static bool IsSupported(string? type) => type is "person" or "client" or "music" or "music-video";
 
+    internal static bool HasValidFormat(List<MusicCommentTagRequest>? tags) =>
+        tags is null || (tags.Count <= 8 && tags.TrueForAll(tag => tag is not null && tag.PublicId != Guid.Empty && IsSupported(tag.Type)));
+
     internal static async Task<List<MusicCommentTag>?> ResolveAsync(MizonDatabaseContext database,
         List<MusicCommentTagRequest>? requested, CancellationToken token)
     {
         var tags = new List<MusicCommentTag>();
         if (requested is null) return tags;
-        if (requested.Count > 8 || requested.Any(tag => tag is null || tag.PublicId == Guid.Empty || !IsSupported(tag.Type)))
+        if (!HasValidFormat(requested))
             return null;
         foreach (var tag in requested.Distinct())
         {

@@ -18,7 +18,7 @@ public sealed class MusicPlaylistDetailsOperation(MizonDatabaseContext mizonData
         var beforeId = int.MaxValue;
         if (content.Cursor is not null)
         {
-            if (!int.TryParse(content.Cursor, NumberStyles.None, CultureInfo.InvariantCulture, out beforeId) || beforeId <= 0)
+            if (!TryReadCursor(content.Cursor, out beforeId))
                 return new() { Error = new() { Code = OperationErrorCodes.Musics.InvalidMusicPlaylistCursor } };
         }
 
@@ -117,5 +117,12 @@ public sealed class MusicPlaylistDetailsOperation(MizonDatabaseContext mizonData
                 NextCursor = hasMore ? rows[^1].Id.ToString(CultureInfo.InvariantCulture) : null
             }
         };
+    }
+
+    internal static bool TryReadCursor(string cursor, out int id)
+    {
+        id = 0;
+        return cursor.Length <= 10
+            && int.TryParse(cursor, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
     }
 }

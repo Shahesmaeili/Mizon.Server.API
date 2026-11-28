@@ -83,9 +83,9 @@ public partial class MizonHub : Hub
     {
         var deviceId = Context.UserIdentifier ?? Context.ConnectionId;
 
-        if (string.IsNullOrEmpty(token))
+        if (token?.Length > 4096 || string.IsNullOrWhiteSpace(token))
         {
-            _logger.LogWarning("RegisterDevice called with empty token for device {DeviceId}", deviceId);
+            _logger.LogWarning("RegisterDevice called with invalid token for device {DeviceId}", deviceId);
             throw new HubException("Registration failed: Invalid token");
         }
 
@@ -124,6 +124,10 @@ public partial class MizonHub : Hub
     // entityType: e.g., "Music", "Movie", "Series" etc.
     public async Task JoinEntity(string entityType, Guid entityPublicId)
     {
+        if (entityPublicId == Guid.Empty || entityType is not { Length: > 0 and <= 32 }
+            || entityType.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
+            throw new HubException("Invalid entity selection.");
+
         try
         {
             var connectionId = Context.ConnectionId;
@@ -186,6 +190,8 @@ public partial class MizonHub : Hub
     /// </summary>
     public async Task UpdateMusicPlayback(Guid musicPublicId, long positionMilliseconds, bool isPlaying)
     {
+        if (musicPublicId == Guid.Empty || positionMilliseconds < 0 || positionMilliseconds >= TimeSpan.MillisecondsPerDay)
+            throw new HubException("Invalid playback position.");
         if (!TryGetCurrentMusicGroup(musicPublicId, out var groupName, out var clientPublicId))
             return;
 
@@ -199,7 +205,7 @@ public partial class MizonHub : Hub
         var state = new MusicListenerState(
             Context.ConnectionId,
             identity,
-            Math.Max(0, positionMilliseconds),
+            positionMilliseconds,
             isPlaying,
             DateTimeOffset.UtcNow);
 
