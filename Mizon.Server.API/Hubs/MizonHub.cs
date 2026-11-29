@@ -317,7 +317,7 @@ public partial class MizonHub : Hub
         return true;
     }
 
-    private async Task<MusicListenerIdentity?> GetMusicListenerIdentityAsync(Guid clientPublicId, CancellationToken cancellationToken)
+    private async ValueTask<MusicListenerIdentity?> GetMusicListenerIdentityAsync(Guid clientPublicId, CancellationToken cancellationToken)
     {
         if (Context.Items.TryGetValue(ListenerIdentityKey, out var cached) && cached is MusicListenerIdentity identity)
             return identity;
