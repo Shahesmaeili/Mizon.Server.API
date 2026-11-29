@@ -119,7 +119,7 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
     private async Task LockIdentifierAsync(string kind, string identifier, CancellationToken cancellationToken)
     {
         var resource = $"Mizon:Register:{kind}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identifier)))}";
-        await mizonDatabaseContext.Database.ExecuteSqlInterpolatedAsync($"""
+        await mizonDatabaseContext.Database.ExecuteSqlAsync($"""
             DECLARE @lockResult int;
             EXEC @lockResult = sys.sp_getapplock @Resource = {resource},
                 @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;

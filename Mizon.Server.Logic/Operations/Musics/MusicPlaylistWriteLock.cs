@@ -7,7 +7,7 @@ internal static class MusicPlaylistWriteLock
     public static Task AcquireAsync(MizonDatabaseContext context, int clientId, CancellationToken cancellationToken)
     {
         var resource = $"Mizon:MusicPlaylists:{clientId}";
-        return context.Database.ExecuteSqlInterpolatedAsync($"""
+        return context.Database.ExecuteSqlAsync($"""
             DECLARE @result int;
             EXEC @result = sys.sp_getapplock
                 @Resource = {resource}, @LockMode = 'Exclusive',

@@ -1,5 +1,12 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## EF Core 11 lock command entry points — 2026-11-29
+
+Registration and playlist writes call the supported ExecuteSqlAsync
+overload for their existing parameterized, transaction-owned locks.
+Release built with zero warnings using .NET SDK 11.0.100. The isolated API
+diagnostics passed. No live SQL operations were exercised.
+
 ## Safe read caching and Runtime Async benchmark — 2026-11-28
 
 Server and SDK reads share an absolute freshness deadline, including cache
