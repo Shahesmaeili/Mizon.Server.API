@@ -1,8 +1,10 @@
+using System.Data;
 using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Mizon.Server.Logic.Operations.Clients;
 
@@ -21,9 +23,6 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         if (!HasValidDeviceInformation(requestMetadata) || requestMetadata.OsVersion is not { } osVersion)
             return Failure(1000, "Not valid request.", OperationErrorLocalization.DeviceInformationRequired);
 
-        var firstName = input.FirstName.Trim();
-        var lastName = input.LastName.Trim();
-
         var platformVersionId = await mizonDatabaseContext.PlatformVersions
             .AsNoTracking()
             .Where(c => c.PublicId == requestMetadata.PlatformVersion)
@@ -33,24 +32,41 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         if (platformVersionId is null)
             return Failure(1000, "Not valid request.", "The PlatformVersion not valid.");
 
-        // All five records commit together. Reuse an existing transaction when called by a larger operation.
-        await using var transaction = mizonDatabaseContext.Database.CurrentTransaction is null
-            ? await mizonDatabaseContext.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        if (mizonDatabaseContext.Database.CurrentTransaction is { } currentTransaction)
+        {
+            if (currentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
+                throw new InvalidOperationException("Registration requires a serializable transaction.");
+            return await SaveRegistrationAsync(input, requestMetadata, osVersion, platformVersionId.Value,
+                username, email, cancellationToken);
+        }
 
-        // The existing identifier tables have no unique indexes. Transaction-owned SQL Server locks
-        // serialize registration of the same normalized identity across API instances, not just this process.
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            await LockIdentifierAsync("username", username, cancellationToken);
-            await LockIdentifierAsync("email", email, cancellationToken);
+            try
+            {
+                return await SaveRegistrationAsync(input, requestMetadata, osVersion, platformVersionId.Value,
+                    username, email, cancellationToken);
+            }
+            catch (Exception exception) when (IsRegistrationConflict(exception))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                mizonDatabaseContext.ChangeTracker.Clear();
+                if (attempt == 3)
+                    return Failure(OperationErrorCodes.Clients.RegistrationTemporarilyUnavailable,
+                        "Registration temporarily unavailable", "Please try again shortly.");
+                await Task.Delay(TimeSpan.FromMilliseconds(Random.Shared.Next(15, 36) * (attempt + 1)), cancellationToken);
+            }
         }
-        catch (SqlException exception) when (exception.Number == 51000)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Failure(OperationErrorCodes.Clients.RegistrationTemporarilyUnavailable,
-                "Registration temporarily unavailable", "Please try again shortly.");
-        }
+    }
+
+    private async Task<BaseApiResponse<RegisterResponse>> SaveRegistrationAsync(RegisterRequest input,
+        RequestMetadata requestMetadata, Version osVersion, short platformVersionId, string username, string email,
+        CancellationToken cancellationToken)
+    {
+        // Serializable reads protect missing active identifiers until the account graph commits.
+        await using var transaction = mizonDatabaseContext.Database.CurrentTransaction is null
+            ? await mizonDatabaseContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
 
         var usernameExists = await mizonDatabaseContext.ClientUsernames
             .AsNoTracking()
@@ -76,7 +92,7 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         var session = new ClientSession
         {
             PublicId = Guid.CreateVersion7(),
-            PlatformVersionId = platformVersionId.Value,
+            PlatformVersionId = platformVersionId,
             OsVersion = osVersion.ToString(),
             DeviceIdentifier = requestMetadata.DeviceIdentifier!,
             DeviceName = requestMetadata.DeviceName!,
@@ -91,8 +107,8 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         var client = new Client
         {
             PublicId = Guid.CreateVersion7(),
-            FirstName = firstName,
-            LastName = lastName,
+            FirstName = input.FirstName.Trim(),
+            LastName = input.LastName.Trim(),
             ClientUsernames = [new() { PublicId = Guid.CreateVersion7(), Username = username, IsActive = true }],
             ClientEmails = [new() { PublicId = Guid.CreateVersion7(), Email = email, IsActive = true, IsVerified = false }],
             ClientPasswords = [new() { Salt = salt, PasswordHash = passwordHash, IsActive = true }],
@@ -116,16 +132,12 @@ public sealed partial class RegisterOperation(MizonDatabaseContext mizonDatabase
         };
     }
 
-    private async Task LockIdentifierAsync(string kind, string identifier, CancellationToken cancellationToken)
+    private static bool IsRegistrationConflict(Exception exception)
     {
-        var resource = $"Mizon:Register:{kind}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identifier)))}";
-        await mizonDatabaseContext.Database.ExecuteSqlAsync($"""
-            DECLARE @lockResult int;
-            EXEC @lockResult = sys.sp_getapplock @Resource = {resource},
-                @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
-            IF @lockResult < 0
-                THROW 51000, 'Unable to acquire the registration identity lock.', 1;
-            """, cancellationToken);
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+            if (current is SqlException { Number: 1205 or 1222 })
+                return true;
+        return false;
     }
 
     internal static BaseApiError? ValidateInput(RegisterRequest? content, out string username, out string email)

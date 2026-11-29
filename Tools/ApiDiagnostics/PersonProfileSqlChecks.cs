@@ -1,8 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.EntityFrameworkCore.Storage;
 using Mizon.Database;
 using Mizon.Database.Entities;
 using Mizon.Server;
@@ -10,41 +6,6 @@ using Mizon.Server.Logic.Operations.Persons;
 
 internal static class PersonProfileSqlChecks
 {
-    // This repository's historical migration chain assumes an older schema.
-    // Create the previous schema from its migration model, and apply the new
-    // migration's generated DDL only to a fresh, isolated database.
-    private static async Task CreateAndMigrateFixtureAsync(MizonDatabaseContext database, CancellationToken token)
-    {
-        var assembly = database.GetService<IMigrationsAssembly>();
-        var artist = assembly.Migrations.Single(entry => entry.Key.EndsWith("_AddPersonProfileMediaAndClientLink", StringComparison.Ordinal));
-        var previous = assembly.Migrations.Where(entry => string.CompareOrdinal(entry.Key, artist.Key) < 0).Last();
-        var previousMigration = assembly.CreateMigration(previous.Value, database.Database.ProviderName!);
-        var artistMigration = assembly.CreateMigration(artist.Value, database.Database.ProviderName!);
-        var previousModel = database.GetService<IModelRuntimeInitializer>().Initialize(previousMigration.TargetModel, designTime: true);
-        var model = database.GetService<IModelRuntimeInitializer>().Initialize(artistMigration.TargetModel, designTime: true);
-        var previousSchema = database.GetService<IMigrationsModelDiffer>().GetDifferences(null, previousModel.GetRelationalModel());
-        var sql = database.GetService<IMigrationsSqlGenerator>();
-
-        await database.GetService<IRelationalDatabaseCreator>().CreateAsync(token);
-        await Execute(sql.Generate(previousSchema, previousModel));
-        await Execute(sql.Generate(artistMigration.UpOperations, model));
-        await Execute(sql.Generate(artistMigration.DownOperations, previousModel));
-        await Execute(sql.Generate(artistMigration.UpOperations, model));
-
-        var featured = assembly.Migrations.Single(entry => entry.Key.EndsWith("_AddFeaturedPersons", StringComparison.Ordinal));
-        var featuredMigration = assembly.CreateMigration(featured.Value, database.Database.ProviderName!);
-        var featuredModel = database.GetService<IModelRuntimeInitializer>().Initialize(featuredMigration.TargetModel, designTime: true);
-        await Execute(sql.Generate(featuredMigration.UpOperations, featuredModel));
-        await Execute(sql.Generate(featuredMigration.DownOperations, model));
-        await Execute(sql.Generate(featuredMigration.UpOperations, featuredModel));
-
-        async Task Execute(IReadOnlyList<MigrationCommand> commands)
-        {
-            foreach (var command in commands)
-                await database.Database.ExecuteSqlRawAsync(command.CommandText, token);
-        }
-    }
-
     internal static async Task RunAsync()
     {
         var databaseName = "Mizon_PersonProfile_Check_" + Guid.NewGuid().ToString("N");
@@ -55,7 +16,8 @@ internal static class PersonProfileSqlChecks
         await using var database = new MizonDatabaseContext(options);
         try
         {
-            await CreateAndMigrateFixtureAsync(database, token);
+            await MigrationFixture.CreateAndExerciseAsync(database,
+                ["AddPersonProfileMediaAndClientLink", "AddFeaturedPersons"], token);
             var viewer = new Client { PublicId = Guid.NewGuid(), FirstName = "Test", LastName = "Viewer" };
             var owner = new Client { PublicId = Guid.NewGuid(), FirstName = "Test", LastName = "Owner" };
             var privateType = await database.ClientPrivacyTypes.Where(x => x.Title == "Private").FirstOrDefaultAsync(token)

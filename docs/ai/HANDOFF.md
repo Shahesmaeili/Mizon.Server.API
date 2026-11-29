@@ -1,11 +1,12 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
-## EF Core 11 lock command entry points — 2026-11-29
+## EF Core-only database operations — 2026-11-29
 
-Registration and playlist writes call the supported ExecuteSqlAsync
-overload for their existing parameterized, transaction-owned locks.
-Release built with zero warnings using .NET SDK 11.0.100. The isolated API
-diagnostics passed. No live SQL operations were exercised.
+Registration protects active identifiers with indexed serializable reads
+and retries owned transactions after SQL Server lock conflicts. Playlist
+mutations serialize on the owning Client row through EF ExecuteUpdate.
+Migration diagnostics use EF's typed commands and migration executor.
+See [implementation and checks](tasks/2026-11-29-ef-only-database-access.md).
 
 ## Safe read caching and Runtime Async benchmark — 2026-11-28
 

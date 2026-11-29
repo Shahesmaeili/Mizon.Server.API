@@ -1,8 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.EntityFrameworkCore.Storage;
 using Mizon.Database;
 using Mizon.Database.Entities;
 using Mizon.Server;
@@ -22,7 +18,7 @@ internal static class MusicDiscussionSqlChecks
         await using var database = new MizonDatabaseContext(options);
         try
         {
-            await ApplyDiscussionMigrationAsync(database, token);
+            await MigrationFixture.CreateAndExerciseAsync(database, ["AddMusicCommentDiscussion"], token);
 
             var track = new Music { PublicId = Guid.NewGuid(), Title = "Synthetic Track", IsActive = true };
             var other = new Music { PublicId = Guid.NewGuid(), Title = "Unrelated Track", IsActive = true };
@@ -112,31 +108,6 @@ internal static class MusicDiscussionSqlChecks
         finally
         {
             await database.Database.EnsureDeletedAsync();
-        }
-    }
-
-    private static async Task ApplyDiscussionMigrationAsync(MizonDatabaseContext database, CancellationToken token)
-    {
-        var assembly = database.GetService<IMigrationsAssembly>();
-        var discussion = assembly.Migrations.Single(entry => entry.Key.EndsWith("_AddMusicCommentDiscussion", StringComparison.Ordinal));
-        var previous = assembly.Migrations.Where(entry => string.CompareOrdinal(entry.Key, discussion.Key) < 0).Last();
-        var provider = database.Database.ProviderName!;
-        var initializer = database.GetService<IModelRuntimeInitializer>();
-        var baseline = initializer.Initialize(assembly.CreateMigration(previous.Value, provider).TargetModel, designTime: true);
-        var migration = assembly.CreateMigration(discussion.Value, provider);
-        var model = initializer.Initialize(migration.TargetModel, designTime: true);
-        var generator = database.GetService<IMigrationsSqlGenerator>();
-        var baselineOperations = database.GetService<IMigrationsModelDiffer>().GetDifferences(null, baseline.GetRelationalModel());
-        await database.GetService<IRelationalDatabaseCreator>().CreateAsync(token);
-        await ExecuteAsync(generator.Generate(baselineOperations, baseline));
-        await ExecuteAsync(generator.Generate(migration.UpOperations, model));
-        await ExecuteAsync(generator.Generate(migration.DownOperations, baseline));
-        await ExecuteAsync(generator.Generate(migration.UpOperations, model));
-
-        async Task ExecuteAsync(IReadOnlyList<MigrationCommand> commands)
-        {
-            foreach (var command in commands)
-                await database.Database.ExecuteSqlRawAsync(command.CommandText, token);
         }
     }
 

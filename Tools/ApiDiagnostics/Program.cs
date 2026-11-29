@@ -38,6 +38,12 @@ if (args.Contains("--music-discussion-sql", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--ef-write-concurrency", StringComparer.Ordinal))
+{
+    await EfWriteConcurrencyChecks.RunAsync();
+    return;
+}
+
 await AuthChecks.RunAsync();
 await NdjsonChecks.RunAsync();
 await DiagnosticsChecks.RunAsync();
