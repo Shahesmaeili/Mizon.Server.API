@@ -37,17 +37,21 @@ public sealed class MusicSuggestionOperation(MizonDatabaseContext database)
             .FirstOrDefaultAsync(token);
 
         var bucketSize = Math.Max(1, (int)Math.Ceiling(file.Duration.TotalMilliseconds / BarCount));
-        var peaks = await database.MusicFileWaveforms.AsNoTracking()
+        var energy = await database.MusicFileWaveforms.AsNoTracking()
             .Where(row => row.MusicFileId == file.Id && row.OffsetInMilliseconds >= 0)
             .Where(row => row.OffsetInMilliseconds / bucketSize < BarCount)
             .GroupBy(row => row.OffsetInMilliseconds / bucketSize)
-            .Select(bucket => new { Index = bucket.Key, Peak = bucket.Max(row => row.Peak) })
+            // A single clipped sample can flatten a maximum-peak bucket.
+            .Select(bucket => new { Index = bucket.Key, MeanSquare = bucket.Average(row => (double)row.RMS * row.RMS) })
             .ToListAsync(token);
 
-        var bars = peaks.Count == 0 ? [] : new float[BarCount];
-        var scale = peaks.Count == 0 ? 1 : Math.Max(1, (int)peaks.Max(bucket => bucket.Peak));
-        foreach (var bucket in peaks)
-            bars[bucket.Index] = Math.Clamp(bucket.Peak / (float)scale, 0, 1);
+        var bars = energy.Count == 0 ? [] : new float[BarCount];
+        var loudestBucket = energy.Count == 0 ? 0 : energy.Max(bucket => bucket.MeanSquare);
+        if (loudestBucket > 0)
+        {
+            foreach (var bucket in energy)
+                bars[bucket.Index] = (float)Math.Sqrt(bucket.MeanSquare / loudestBucket);
+        }
 
         return new()
         {

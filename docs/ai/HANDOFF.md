@@ -1,5 +1,13 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Random suggestion waveform dynamics — 2026-12-02
+
+Compact waveform buckets combine the stored RMS frames using mean squared
+energy. This preserves track dynamics when peak samples saturate across the
+whole song. The authenticated route and 48-value response are unchanged.
+The read-only Arezome fixture changed from one to ten visible height levels.
+API validation and cache checks passed.
+
 ## Random music suggestion — 2026-12-02
 
 The authenticated `GET /Musics/MusicSuggestion` returns a playable catalog

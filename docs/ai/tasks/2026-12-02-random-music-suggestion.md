@@ -19,7 +19,8 @@ artist, genre, duration and a compact waveform.
 `ExcludeMusicPublicId` skips the previous result when another track is
 available. Use a valid nonempty UUID at most once. The result uses the
 standard typed response and returns private, uncached data. EF reads the
-catalog and groups waveform peaks into 48 buckets. An unanalyzed track
+catalog and groups waveform energy into 48 buckets. Each bar uses the root
+mean square of its stored frames, relative to the loudest bucket. An unanalyzed track
 returns an empty waveform. The endpoint does not change catalog data.
 
 ## Validation
