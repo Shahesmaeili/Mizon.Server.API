@@ -1,5 +1,11 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Random music suggestion — 2026-12-02
+
+The authenticated `GET /Musics/MusicSuggestion` returns a playable catalog
+track and compact waveform on each request. See the [API contract and
+verification](tasks/2026-12-02-random-music-suggestion.md).
+
 ## EF Core-only database operations — 2026-11-29
 
 Registration protects active identifiers with indexed serializable reads

@@ -32,6 +32,7 @@ public static class OperationInputValidation
         MediaRequest request => RequiredId(request.MediaPublicId, OperationErrorCodes.Medias.MediaNotFound),
 
         MusicRequest request => RequiredMusic(request.MusicPublicId),
+        MusicSuggestionRequest request => OptionalId(request.ExcludeMusicPublicId, OperationErrorCodes.InvalidInput),
         MusicAlbumMusicsRequest request => RequiredMusic(request.MusicPublicId),
         MusicContributorMusicsRequest request => RequiredMusic(request.MusicPublicId),
         MusicContributorRequest request => RequiredMusic(request.MusicPublicId),

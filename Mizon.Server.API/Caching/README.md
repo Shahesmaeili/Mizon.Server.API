@@ -14,6 +14,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Clients/Sessions | GET | Live | Live | Live security state |
 | Persons/FeaturedPersons, PersonProfile, PersonMusics | GET | 15 s | 8 s | Account + session |
 | Musics/Music | GET | 10 s | 7 s | Account + session |
+| Musics/MusicSuggestion | GET | Live | Live | Authenticated random draw per request |
 | Musics/MusicContributors | GET | 5 min | 2 min | Shared |
 | Musics/MusicFile | GET | 60 s | 15 s | Shared |
 | Musics/MusicStemMix | GET | 5 min | 60 s | Shared |

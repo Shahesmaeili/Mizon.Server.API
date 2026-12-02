@@ -166,7 +166,7 @@ internal static class RequestInputValidationChecks
     {
         var liveReads = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "/Search/Global", "/Clients/Sessions", "/Medias/MediaContent", "/Medias/PeerManifest"
+            "/Search/Global", "/Clients/Sessions", "/Medias/MediaContent", "/Medias/PeerManifest", "/Musics/MusicSuggestion"
         };
         var readPosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -214,6 +214,9 @@ internal static class RequestInputValidationChecks
 
             new($"/Musics/Music?MusicPublicId={EmptyId}", Error: 10000),
             new("/Musics/Music?MusicPublicId=invalid", Status: HttpStatusCode.BadRequest),
+            new($"/Musics/MusicSuggestion?ExcludeMusicPublicId={EmptyId}", Error: 9000),
+            new($"/Musics/MusicSuggestion?ExcludeMusicPublicId={id}&ExcludeMusicPublicId={id}", Status: HttpStatusCode.BadRequest),
+            new("/Musics/MusicSuggestion?limit=10", Status: HttpStatusCode.BadRequest),
             new($"/Musics/MusicAlbumMusics?MusicPublicId={EmptyId}", Error: 10000),
             new($"/Musics/MusicContributorMusics?MusicPublicId={EmptyId}", Error: 10000),
             new($"/Musics/MusicContributors?MusicPublicId={EmptyId}", Error: 10000),

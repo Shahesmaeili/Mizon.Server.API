@@ -34,6 +34,7 @@ public static class LogicServiceCollectionExtensions
         services.AddApiOperation<UpdateSessionInactivityOperation, UpdateSessionInactivityRequest, UpdateSessionInactivityResponse>();
         services.AddApiOperation<ConfirmSessionOperation, ConfirmSessionRequest, ConfirmSessionResponse>();
         services.AddApiOperation<MusicOperation, MusicRequest, MusicResponse>();
+        services.AddApiOperation<MusicSuggestionOperation, MusicSuggestionRequest, MusicSuggestionResponse>();
         services.AddApiOperation<FindClientIdOperation, FindClientIdRequest, FindClientIdResponse>();
         services.AddApiOperation<MusicFileWaveformOperation, MusicFileWaveformRequest, MusicFileWaveformResponse>();
         services.AddApiOperation<MusicFileOperation, MusicFileRequest, MusicFileResponse>();
