@@ -1,5 +1,13 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Track view timeline — 2026-12-04
+
+Authenticated MusicViewTrend returns aggregate hourly, daily or monthly
+view buckets, plus play and comment counts for the same window. It uses
+the current persisted view semantics and source-generated JSON. The new
+read is cached for 30 seconds; view, play and comment writes invalidate it.
+See the [contract and checks](tasks/2026-12-04-track-view-trend.md).
+
 ## Random suggestion waveform dynamics — 2026-12-02
 
 Compact waveform buckets combine the stored RMS frames using mean squared

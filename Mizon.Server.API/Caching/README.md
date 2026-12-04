@@ -28,6 +28,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicCommentTagSearch | GET | 20 s | 10 s | Account + session |
 | Musics/MusicPlaylists, MusicLibrary, MusicPlaylistDetails | POST | 10 s | 6 s | Account + session |
 | Musics/MusicFeatures | POST | 10 s | 5 s | Account + session |
+| Musics/MusicViewTrend | GET | 30 s | 15 s | Shared aggregate, normalized track and period |
 | Stories/Stories, MusicStories | GET | 5 s | 3 s | Account + session |
 | Stories/StoryDetails | GET | 3 s | 2 s | Account + session |
 | Medias/Media | GET | 60 s | 15 s | Shared |

@@ -38,6 +38,12 @@ if (args.Contains("--music-discussion-sql", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--music-view-trend-sql", StringComparer.Ordinal))
+{
+    await MusicViewTrendSqlChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--ef-write-concurrency", StringComparer.Ordinal))
 {
     await EfWriteConcurrencyChecks.RunAsync();

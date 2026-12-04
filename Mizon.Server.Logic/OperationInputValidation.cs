@@ -42,6 +42,8 @@ public static class OperationInputValidation
         MusicLyricLineRequest request => RequiredId(request.MusicLyricPublicId, OperationErrorCodes.Musics.MusicLyricNotFound),
         MusicLikeRequest request => RequiredMusic(request.MusicPublicId),
         MusicViewRequest request => RequiredMusic(request.MusicPublicId),
+        MusicViewTrendRequest request => RequiredMusic(request.MusicPublicId) ??
+            (request.Period is "daily" or "monthly" or "yearly" ? null : Error(OperationErrorCodes.InvalidInput)),
         MusicStemMixRequest request => RequiredMusic(request.MusicPublicId),
         MusicReactionsRequest request => RequiredMusic(request.MusicPublicId),
         MusicReactionRequest request => RequiredMusic(request.MusicPublicId)
