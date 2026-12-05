@@ -7,7 +7,7 @@ namespace Mizon.Server.API.Caching;
 public enum ResponseCacheDomain
 {
     MusicContent, MusicCounters, MusicReactions, MusicComments, Playlists,
-    Stories, Profiles, Following, Relationships, Taxonomies, Identity
+    Stories, Profiles, Following, Relationships, Taxonomies, Identity, MusicViewHistory, MusicListening
 }
 
 public sealed record ResponseCacheRule(Type OperationType, TimeSpan Duration, bool Shared, ResponseCacheDomain[] Domains,
@@ -27,6 +27,10 @@ public static class ResponseCacheCatalog
         ["GET /Musics/Music"] = User<MusicOperation>(10, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters),
         ["GET /Musics/MusicViewTrend"] = Shared<MusicViewTrendOperation>(30, ResponseCacheDomain.MusicContent,
             ResponseCacheDomain.MusicCounters, ResponseCacheDomain.MusicComments),
+        ["GET /Musics/MusicViewHistory"] = Shared<MusicViewHistoryOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicViewHistory),
+        ["GET /Musics/MusicCommentInsights"] = Shared<MusicCommentInsightsOperation>(20, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicComments),
+        ["GET /Musics/MusicListeningInsights"] = Shared<MusicListeningInsightsOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicListening),
+        ["GET /Musics/MusicPulseInsights"] = Shared<MusicPulseInsightsOperation>(120, ResponseCacheDomain.MusicContent),
         ["GET /Musics/MusicContributors"] = Shared<MusicContributorOperation>(300, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Profiles),
         ["GET /Musics/MusicFile"] = Shared<MusicFileOperation>(60, ResponseCacheDomain.MusicContent),
         ["GET /Musics/MusicStemMix"] = Shared<MusicStemMixOperation>(300, ResponseCacheDomain.MusicContent),
@@ -68,8 +72,8 @@ public static class ResponseCacheCatalog
         [typeof(ConfirmSessionOperation)] = [],
         [typeof(ClientMoodOperation)] = [ResponseCacheDomain.Profiles],
         [typeof(MusicLikeOperation)] = [ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Following],
-        [typeof(MusicViewOperation)] = [ResponseCacheDomain.MusicCounters],
-        [typeof(MusicPlayOperation)] = [ResponseCacheDomain.Following, ResponseCacheDomain.MusicCounters],
+        [typeof(MusicViewOperation)] = [ResponseCacheDomain.MusicCounters, ResponseCacheDomain.MusicViewHistory],
+        [typeof(MusicPlayOperation)] = [ResponseCacheDomain.Following, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.MusicListening],
         [typeof(MusicReactionOperation)] = [ResponseCacheDomain.MusicReactions, ResponseCacheDomain.Following],
         [typeof(MusicCommentCreateOperation)] = [ResponseCacheDomain.MusicComments, ResponseCacheDomain.Following],
         [typeof(MusicCommentVoteOperation)] = [ResponseCacheDomain.MusicComments],

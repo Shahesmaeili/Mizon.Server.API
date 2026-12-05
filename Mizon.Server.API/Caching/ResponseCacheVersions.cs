@@ -6,7 +6,7 @@ namespace Mizon.Server.API.Caching;
 public sealed class ResponseCacheVersions(IOutputCacheStore store, ILogger<ResponseCacheVersions> logger)
 {
     // Fixed domain counters: no unbounded dictionary of client IDs, locks or tokens.
-    private readonly long[] _versions = new long[11];
+    private readonly long[] _versions = new long[Enum.GetValues<ResponseCacheDomain>().Length];
 
     internal long[] Capture(ResponseCacheDomain[] domains) => domains.Select(domain => Volatile.Read(ref _versions[(int)domain])).ToArray();
 

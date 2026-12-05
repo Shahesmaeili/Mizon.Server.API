@@ -10,6 +10,7 @@ internal sealed class MusicEndpoints
         new Music().Map(app);
         new MusicSuggestion().Map(app);
         new MusicViewTrend().Map(app);
+        new MusicInsights().Map(app);
         new MusicFileWaveform().Map(app);
         new MusicFile().Map(app);
         new MusicStemMix().Map(app);

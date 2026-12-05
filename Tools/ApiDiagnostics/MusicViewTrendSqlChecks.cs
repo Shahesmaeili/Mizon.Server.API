@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Mizon.Database;
 using Mizon.Database.Entities;
 using Mizon.Server.Logic.Operations.Musics;
+using Mizon.Server.Logic.Requests.Musics;
 
 internal static class MusicViewTrendSqlChecks
 {
@@ -47,6 +48,19 @@ internal static class MusicViewTrendSqlChecks
             }
             var absent = await operation.HandleAsync(new() { Content = new() { MusicPublicId = Guid.NewGuid(), Period = "daily" } }, null, token);
             Check(absent.Error is not null && absent.Content is null, "unknown tracks return a business error");
+            var history = await new MusicViewHistoryOperation(database).HandleAsync(
+                new() { Content = new() { MusicPublicId = track.PublicId, Period = "yearly" } }, null, token);
+            Check(history.Content is { Total: 2, Buckets.Length: 12 }, "dedicated view history keeps the selected bounds");
+            var input = new Mizon.Server.BaseApiRequest<MusicInsightRequest> { Content = new() { MusicPublicId = track.PublicId } };
+            var comments = await new MusicCommentInsightsOperation(database).HandleAsync(input, null, token);
+            Check(comments.Content is { Total: 1, Replies: 0, Timed: 0 }, "comment aggregates are independent of view dates");
+            var listening = await new MusicListeningInsightsOperation(database).HandleAsync(input, null, token);
+            Check(listening.Content is { Plays: 1, Listeners: 1, LatestPlayUtc: not null }, "stored plays and distinct listeners are independent of views");
+            var pulse = await new MusicPulseInsightsOperation(database).HandleAsync(input, null, token);
+            Check(pulse.Content is { SampleCount: 0, AverageBpm: null }, "pulse reports unavailable measurements without inventing BPM");
+            input.Content!.MusicPublicId = otherTrack.PublicId;
+            var empty = await new MusicListeningInsightsOperation(database).HandleAsync(input, null, token);
+            Check(empty.Content is { Plays: 0, Listeners: 0, LatestPlayUtc: null }, "a different track stays empty");
             Console.WriteLine("PASS SQL Server view trend: hourly/daily/monthly grouping, zero buckets, writes, date bounds, and track isolation.");
         }
         finally

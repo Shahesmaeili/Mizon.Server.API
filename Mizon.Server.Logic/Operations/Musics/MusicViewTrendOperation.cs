@@ -9,7 +9,7 @@ public sealed class MusicViewTrendOperation(MizonDatabaseContext database)
         var input = request.Content!;
         var period = input.Period!;
         var now = DateTimeOffset.UtcNow;
-        var (start, count) = Window(period, now);
+        var (start, _) = Window(period, now);
         var music = await database.Musics.AsNoTracking().Where(track => track.PublicId == input.MusicPublicId && track.IsActive)
             .Select(track => new
             {
@@ -20,7 +20,15 @@ public sealed class MusicViewTrendOperation(MizonDatabaseContext database)
         if (music is null)
             return new() { Error = new() { Code = OperationErrorCodes.Musics.MusicNotFound } };
 
-        var views = database.MusicViews.AsNoTracking().Where(view => view.MusicId == music.Id)
+        var history = await ReadHistoryAsync(database, music.Id, period, now, token);
+        return new() { Content = new(period, history.Buckets, history.Total, music.Plays, music.Comments, now) };
+    }
+
+    internal static async Task<MusicViewHistoryResponse> ReadHistoryAsync(MizonDatabaseContext database, int musicId,
+        string period, DateTimeOffset now, CancellationToken token)
+    {
+        var (start, count) = Window(period, now);
+        var views = database.MusicViews.AsNoTracking().Where(view => view.MusicId == musicId)
             .Where(view => view.CreateDateTime >= start && view.CreateDateTime <= now);
         var groups = period switch
         {
@@ -45,7 +53,7 @@ public sealed class MusicViewTrendOperation(MizonDatabaseContext database)
             buckets[row.Index] = buckets[row.Index] with { Views = row.Views };
             total += row.Views;
         }
-        return new() { Content = new(period, buckets, total, music.Plays, music.Comments, now) };
+        return new(period, buckets, total, now);
     }
 
     private static (DateTimeOffset Start, int Count) Window(string period, DateTimeOffset now) => period switch

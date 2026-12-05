@@ -29,6 +29,10 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicPlaylists, MusicLibrary, MusicPlaylistDetails | POST | 10 s | 6 s | Account + session |
 | Musics/MusicFeatures | POST | 10 s | 5 s | Account + session |
 | Musics/MusicViewTrend | GET | 30 s | 15 s | Shared aggregate, normalized track and period |
+| Musics/MusicViewHistory | GET | 30 s | 15 s | Shared view buckets, vary by track and period, invalidated by views |
+| Musics/MusicCommentInsights | GET | 20 s | 10 s | Shared all-time comments, replies and timestamp counts |
+| Musics/MusicListeningInsights | GET | 30 s | 15 s | Shared all-time plays and listener counts, invalidated by plays |
+| Musics/MusicPulseInsights | GET | 120 s | 60 s | Empty aggregate until an opt-in data source exists, vary by track |
 | Stories/Stories, MusicStories | GET | 5 s | 3 s | Account + session |
 | Stories/StoryDetails | GET | 3 s | 2 s | Account + session |
 | Medias/Media | GET | 60 s | 15 s | Shared |

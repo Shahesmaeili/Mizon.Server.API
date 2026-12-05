@@ -1,5 +1,14 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Independent track insight cards — 2026-12-05
+
+`MusicViewHistory` supplies the chart's period and buckets. `MusicCommentInsights`,
+`MusicListeningInsights`, and `MusicPulseInsights` take only a track ID. Their
+counts are independent of the chart period. The pulse route returns zero
+samples and null BPM until there is an opt-in measurement store. The original
+`MusicViewTrend` contract stays available to earlier clients. Server cache
+lifetimes and write dependencies are documented in the cache matrix.
+
 ## Track view timeline — 2026-12-04
 
 Authenticated MusicViewTrend returns aggregate hourly, daily or monthly
