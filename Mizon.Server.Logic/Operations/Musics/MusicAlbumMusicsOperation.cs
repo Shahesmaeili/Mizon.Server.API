@@ -7,7 +7,7 @@ public sealed class MusicAlbumMusicsOperation(MizonDatabaseContext mizonDatabase
     {
         var music = await mizonDatabaseContext.Musics
             .AsNoTracking()
-            .Where(m => m.PublicId == request.Content!.MusicPublicId)
+            .Where(m => m.PublicId == request.Content!.MusicPublicId && m.IsActive)
             .Select(m => new { m.MusicAlbumId })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -26,6 +26,6 @@ public sealed class MusicAlbumMusicsOperation(MizonDatabaseContext mizonDatabase
             .Take(30)
             .ToListAsync(cancellationToken);
 
-        return await MusicTabMusicResponseFactory.CreateAsync(mizonDatabaseContext, musicIds, cancellationToken);
+        return await MusicTabMusicResponseFactory.CreateAsync(mizonDatabaseContext, musicIds, cancellationToken, activeOnly: true, includeDiscoveryMetadata: true);
     }
 }

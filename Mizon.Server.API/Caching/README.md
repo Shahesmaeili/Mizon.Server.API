@@ -23,7 +23,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicReactions | GET | 5 s | 3 s | Account + session |
 | Musics/MusicReactionTypes | GET | 1 h | 15 min | Shared |
 | Musics/MusicGenreTypes | GET | 5 min | 3 min | Shared |
-| Musics/MusicAlbumMusics, MusicContributorMusics | GET | 30 s | 12 s | Account + session |
+| Musics/MusicAlbumMusics, MusicContributorMusics | GET | 30 s | 12 s | Account + session. Bounded by track ID, with catalog, counter and profile invalidation. |
 | Musics/MusicComments | GET | 10 s | 5 s | Account + session |
 | Musics/MusicCommentTagSearch | GET | 20 s | 10 s | Account + session |
 | Musics/MusicPlaylists, MusicLibrary, MusicPlaylistDetails | POST | 10 s | 6 s | Account + session |

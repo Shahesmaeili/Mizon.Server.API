@@ -219,6 +219,8 @@ internal static class RequestInputValidationChecks
             new("/Musics/MusicSuggestion?limit=10", Status: HttpStatusCode.BadRequest),
             new($"/Musics/MusicAlbumMusics?MusicPublicId={EmptyId}", Error: 10000),
             new($"/Musics/MusicContributorMusics?MusicPublicId={EmptyId}", Error: 10000),
+            new($"/Musics/MusicAlbumMusics?MusicPublicId={id}&MusicPublicId={id}", Status: HttpStatusCode.BadRequest),
+            new($"/Musics/MusicContributorMusics?MusicPublicId={id}&limit=80", Status: HttpStatusCode.BadRequest),
             new($"/Musics/MusicContributors?MusicPublicId={EmptyId}", Error: 10000),
             new($"/Musics/MusicFile?MusicPublicId={EmptyId}", Error: 10000),
             new($"/Musics/MusicFileWaveform?MusicFilePublicId={EmptyId}"),

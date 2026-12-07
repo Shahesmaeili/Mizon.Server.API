@@ -1,5 +1,15 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Track details album and vocal credits
+
+The existing album and contributor GET operations supply bounded discovery
+rails with additive duration, localized genre, cover and public performer
+metadata. The artist rail matches lead and guest singers on both sides;
+the album rail keeps all active album members. Both reads keep the same
+account/session scope and cache dependencies. No database migration or
+remix endpoint is required.
+
+
 ## Independent track insight cards — 2026-12-05
 
 `MusicViewHistory` supplies the chart's period and buckets. `MusicCommentInsights`,

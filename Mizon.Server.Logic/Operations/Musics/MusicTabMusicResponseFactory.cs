@@ -2,7 +2,12 @@ namespace Mizon.Server.Logic.Operations.Musics;
 
 internal static class MusicTabMusicResponseFactory
 {
-    public static async Task<BaseApiResponse<MusicTabMusicsResponse>> CreateAsync(MizonDatabaseContext mizonDatabaseContext, List<int> musicIds, CancellationToken cancellationToken, bool activeOnly = false)
+    // The catalog seeds these two distinct vocal roles in MusicContributorTypeConfiguration.
+    internal const byte LeadVocal = 1;
+    internal const byte FeaturedVocal = 2;
+
+    public static async Task<BaseApiResponse<MusicTabMusicsResponse>> CreateAsync(MizonDatabaseContext mizonDatabaseContext,
+        List<int> musicIds, CancellationToken cancellationToken, bool activeOnly = false, bool includeDiscoveryMetadata = false)
     {
         if (musicIds.Count == 0)
             return new() { Content = new() };
@@ -17,7 +22,13 @@ internal static class MusicTabMusicResponseFactory
                 Title = m.Title,
                 PersianTitle = m.PersianTitle,
                 LikesCount = m.MusicLikes.Count,
-                CoverMediaPublicId = m.MusicCover == null ? (Guid?)null : m.MusicCover.Media!.PublicId
+                CoverMediaPublicId = m.MusicCover == null ? (Guid?)null : m.MusicCover.Media!.PublicId,
+                Duration = includeDiscoveryMetadata
+                    ? m.MusicFiles.OrderBy(file => file.Id).Select(file => (TimeSpan?)file.Duration).FirstOrDefault() : null,
+                GenreTitle = includeDiscoveryMetadata
+                    ? m.MusicGenres.OrderBy(genre => genre.Id).Select(genre => genre.MusicGenreType!.Title).FirstOrDefault() : null,
+                PersianGenreTitle = includeDiscoveryMetadata
+                    ? m.MusicGenres.OrderBy(genre => genre.Id).Select(genre => genre.MusicGenreType!.PersianTitle).FirstOrDefault() : null
             })
             .ToListAsync(cancellationToken);
 
@@ -29,7 +40,12 @@ internal static class MusicTabMusicResponseFactory
             {
                 mc.MusicId,
                 mc.Person!.FirstName,
-                mc.Person.LastName
+                mc.Person.LastName,
+                PersonPublicId = includeDiscoveryMetadata ? (Guid?)mc.Person.PublicId : null,
+                ProfileMediaPublicId = includeDiscoveryMetadata && mc.Person.ProfileMedia != null
+                    ? mc.Person.ProfileMedia.PublicId : (Guid?)null,
+                IsVocal = includeDiscoveryMetadata
+                    ? (bool?)(mc.MusicContributorTypeId == LeadVocal || mc.MusicContributorTypeId == FeaturedVocal) : null
             })
             .ToListAsync(cancellationToken);
 
@@ -40,7 +56,10 @@ internal static class MusicTabMusicResponseFactory
                 group => group.Select(contributor => new MusicTabContributorItemResponse
                 {
                     FirstName = contributor.FirstName,
-                    LastName = contributor.LastName
+                    LastName = contributor.LastName,
+                    PersonPublicId = contributor.PersonPublicId,
+                    ProfileMediaPublicId = contributor.ProfileMediaPublicId,
+                    IsVocal = contributor.IsVocal
                 }).ToList());
 
         var musics = musicRows.Select(music => new MusicTabMusicItemResponse
@@ -50,6 +69,9 @@ internal static class MusicTabMusicResponseFactory
             PersianTitle = music.PersianTitle,
             LikesCount = music.LikesCount,
             CoverMediaPublicId = music.CoverMediaPublicId,
+            DurationSeconds = music.Duration?.TotalSeconds,
+            GenreTitle = music.GenreTitle,
+            PersianGenreTitle = music.PersianGenreTitle,
             Contributors = contributorsByMusicId.GetValueOrDefault(music.Id) ?? []
         }).ToList();
 

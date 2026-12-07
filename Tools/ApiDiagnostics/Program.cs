@@ -44,6 +44,12 @@ if (args.Contains("--music-view-trend-sql", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--related-tracks-sql", StringComparer.Ordinal))
+{
+    await RelatedTracksSqlChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--ef-write-concurrency", StringComparer.Ordinal))
 {
     await EfWriteConcurrencyChecks.RunAsync();
