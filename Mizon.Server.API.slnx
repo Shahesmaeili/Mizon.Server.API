@@ -2,6 +2,7 @@
   <Configurations>
     <Platform Name="Any CPU" />
     <Platform Name="x64" />
+    <Platform Name="ARM64" />
   </Configurations>
   <Folder Name="/MCP/">
     <Project Path="D:/source/repos/Mizon.Windows/Mizon.Windows/Mcp/Mizon.Windows.Mcp.Contracts/Mizon.Windows.Mcp.Contracts.csproj" />
@@ -9,40 +10,51 @@
   </Folder>
   <Project Path="../Mizon.Database/Mizon.Database/Mizon.Database.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="D:/source/repos/Mizon.API/Mizon.API.Client/Mizon.API.Client.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="D:/source/repos/Mizon.API/Mizon.API/Mizon.API.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="D:/source/repos/Mizon.Windows/Mizon.Windows/Mizon.Windows.csproj">
     <Platform Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
     <Deploy />
   </Project>
   <Project Path="D:/source/repos/Mizon.Windows/Mizon.Windows/ExplorerCommands/Mizon.Windows.ExplorerCommands.csproj">
     <Platform Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="D:/source/repos/Mizon.Windows/Mizon.Windows/Taskbar/Mizon.Windows.Taskbar/Mizon.Windows.Taskbar.csproj">
     <Platform Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="D:/source/repos/Mizon.Windows/Mizon.Windows/WindowsSearch/Mizon.Windows.PaletteProvider.Tests/Mizon.Windows.PaletteProvider.Tests.csproj" />
   <Project Path="D:/source/repos/Mizon.Windows/Mizon.Windows/WindowsSearch/Mizon.Windows.PaletteProvider/Mizon.Windows.PaletteProvider.csproj" />
   <Project Path="Mizon.Server.API/Mizon.Server.API.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="Mizon.Server.Logic/Mizon.Server.Logic.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="Mizon.Server/Mizon.Server.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="Tools/InsertMediaCover/InsertMediaCover.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="Tools/LocalMusicLyricTranscriber/LocalMusicLyricTranscriber.csproj" />
   <Project Path="Tools/MusicFileAnalysis/MusicFileAnalysis.csproj" />
   <Project Path="Tools/MusicPlaybackPresenceSimulator/MusicPlaybackPresenceSimulator.csproj">
     <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
 </Solution>

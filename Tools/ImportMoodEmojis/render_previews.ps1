@@ -5,7 +5,16 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $packageRoot = Join-Path $env:USERPROFILE '.nuget\packages'
-$nativeDirectory = Join-Path $packageRoot 'skiasharp.nativeassets.win32\2.88.3\runtimes\win-x64\native'
+$architecture = [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
+$runtime = switch ($architecture.ToString()) {
+    'X64' { 'win-x64' }
+    'Arm64' { 'win-arm64' }
+    default { throw 'Run this renderer in native x64 or ARM64 PowerShell.' }
+}
+$nativeDirectory = Join-Path $packageRoot "skiasharp.nativeassets.win32\2.88.3\runtimes\$runtime\native"
+if (!(Test-Path -LiteralPath (Join-Path $nativeDirectory 'libSkiaSharp.dll') -PathType Leaf)) {
+    throw "Restore SkiaSharp.NativeAssets.Win32 2.88.3 before running the $runtime renderer."
+}
 $env:PATH = "$nativeDirectory;$env:PATH"
 # Existing local renderer used only by this import tool, never by the production client.
 Add-Type -Path (Join-Path $packageRoot 'skiasharp\2.88.3\lib\net6.0\SkiaSharp.dll')

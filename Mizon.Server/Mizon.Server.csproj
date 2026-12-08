@@ -4,13 +4,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
     <InvariantGlobalization>true</InvariantGlobalization>
-	  <StripSymbols>true</StripSymbols>
-	  <TrimMode>full</TrimMode>
-	  <PublishTrimmed>true</PublishTrimmed>
-	  <IlcOptimizationPreference>Speed</IlcOptimizationPreference>
-	  <Platforms>AnyCPU;x64</Platforms>
+	  <Platforms>AnyCPU;x64;ARM64</Platforms>
   </PropertyGroup>
 
 </Project>

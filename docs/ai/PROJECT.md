@@ -11,8 +11,12 @@
 - Tools: audio analysis/import/simulation utilities and isolated diagnostics.
   Some utilities intentionally write data; inspect their entrypoint before running.
 
-The API targets .NET 11. It is not a production NativeAOT application merely
-because analyzers and source-generated JSON are enabled. See
+The API targets .NET 11. Use `dotnet publish Mizon.Server.API/Mizon.Server.API.csproj -c Release -r win-arm64 --self-contained` for a native ARM64 .NET runtime. The Visual Studio `ARM64` solution configuration includes the server, data access, SDK and eligible Windows companions. The folder profile keeps separate architecture-specific output. Verify the app host and the SqlClient SNI dependency on Windows before distribution.
+
+On Linux, use the same command with linux-arm64. ARM64 deployment uses the
+matching .NET runtime with JIT and preserves EF/SqlClient metadata. Keep
+NativeAOT analysis enabled. The production API cannot be certified NativeAOT
+until its provider, query and framework paths are separately validated. See
 [Mizon.Server.API/PERFORMANCE.md](../../Mizon.Server.API/PERFORMANCE.md) and
 [Logic performance](../../Mizon.Server.Logic/PERFORMANCE.md).
 

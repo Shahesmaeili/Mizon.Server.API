@@ -1,5 +1,16 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## ARM64 deployment — 2026-12-08
+
+The Windows solution and folder profiles expose ARM64. The API publishes for
+win-arm64 and linux-arm64 on .NET 11 with the native ARM64 runtime. Windows
+SqlClient uses ARM64 SNI. Server API production NativeAOT remains a separate
+EF/SqlClient validation effort. All twelve tracked server C# tools cross-built
+for Windows ARM64, including the Whisper CPU transcriber. API diagnostics and
+41 database regression checks passed on x64 without a database connection.
+ARM64 runtime behavior and external Python/model/device integrations require
+an ARM64 environment.
+
 ## Track details album and vocal credits
 
 The existing album and contributor GET operations supply bounded discovery

@@ -12,9 +12,11 @@
 	  <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
 	  <StripSymbols>true</StripSymbols>
 	  <TrimMode>full</TrimMode>
-	  <PublishTrimmed>true</PublishTrimmed>
+	  <!-- Keep SQL/EF runtime metadata intact on the ARM64 production target. -->
+	  <PublishTrimmed Condition="'$(PublishTrimmed)' == '' And '$(PublishAot)' != 'true' And ('$(Platform)' == 'ARM64' Or '$(RuntimeIdentifier)' == 'win-arm64' Or '$(RuntimeIdentifier)' == 'linux-arm64')">false</PublishTrimmed>
+	  <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
 	  <IlcOptimizationPreference>Speed</IlcOptimizationPreference>
-	  <Platforms>AnyCPU;x64</Platforms>
+	  <Platforms>AnyCPU;x64;ARM64</Platforms>
     <CustomAfterStaticWebAssetsSdkTargets Condition="'$(NETCoreSdkVersion)' == '11.0.100'">$(MSBuildProjectDirectory)/Build/Sdk11StaticWebAssets.targets</CustomAfterStaticWebAssetsSdkTargets>
   </PropertyGroup>
 
