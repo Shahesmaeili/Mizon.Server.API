@@ -8,6 +8,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Endpoint | Method | Server TTL | .NET SDK TTL | Server scope |
 | --- | --- | --- | --- | --- |
 | Clients/Me | GET | 15 s | Live for session bootstrap | Account + session |
+| Clients/WindowsExplorerMenu | GET | 60 s | 45 s, bounded by server deadline | Account + session + language. No writes. |
 | Clients/ClientProfile | GET | 30 s | 8 s | Account + session |
 | Clients/ClientMoodTypes, ClientMoodPreviews | GET | 30 min | 30 min | Shared |
 | Clients/FollowingActivities | POST | 5 s | 3 s | Account + session |

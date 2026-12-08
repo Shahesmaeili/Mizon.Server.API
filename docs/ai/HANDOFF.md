@@ -1,5 +1,16 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Windows Explorer context menu
+
+The authenticated GET /Clients/WindowsExplorerMenu returns an ordered, localized
+list of static menu entries with stable keys, Mizon routes and logo identifiers.
+By default it returns music and playlists. Set the optional server setting
+WindowsExplorerMenu:Clients:<client-public-id> to a comma-separated subset/order
+of music and playlists for a particular account. The empty string hides both
+entries for that account. The operation reads no database tables and adds no
+write endpoint. Cache entries are private to the authenticated session and
+language.
+
 ## ARM64 deployment — 2026-12-08
 
 The Windows solution and folder profiles expose ARM64. The API publishes for

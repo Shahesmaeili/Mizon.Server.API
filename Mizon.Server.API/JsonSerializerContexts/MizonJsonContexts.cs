@@ -29,6 +29,7 @@ namespace Mizon.Server.API.JsonSerializerContexts;
 [JsonSerializable(typeof(BaseApiRequest<ClientMoodRequest>))]
 [JsonSerializable(typeof(BaseApiResponse<ClientMoodResponse>))]
 [JsonSerializable(typeof(BaseApiResponse<ClientSessionsResponse>))]
+[JsonSerializable(typeof(BaseApiResponse<WindowsExplorerMenuResponse>))]
 [JsonSerializable(typeof(BaseApiRequest<TerminateSessionRequest>))]
 [JsonSerializable(typeof(BaseApiRequest<TerminateOtherSessionsRequest>))]
 [JsonSerializable(typeof(BaseApiResponse<TerminateSessionsResponse>))]

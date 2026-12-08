@@ -41,6 +41,9 @@ internal static class RequestInputValidationChecks
         var session = Guid.NewGuid();
         var sampleId = Guid.NewGuid();
         var operationResolutions = 0;
+        var menuResolutions = 0;
+        var otherAccount = Guid.NewGuid();
+        var otherSession = Guid.NewGuid();
 
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -50,15 +53,21 @@ internal static class RequestInputValidationChecks
             ["Jwt:Secret"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
             ["Jwt:Issuer"] = "validation-fixture",
             ["Jwt:Audience"] = "validation-fixture",
+            [$"WindowsExplorerMenu:Clients:{otherAccount:D}"] = "playlists,unknown,playlists",
         });
         builder.Services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, MizonJsonContexts.Default));
         builder.Services.AddMizonServer();
         builder.Services.AddMizonLogic();
         builder.Services.AddMizonResponseCaching(builder.Configuration);
+        builder.Services.AddScoped(provider =>
+        {
+            Interlocked.Increment(ref menuResolutions);
+            return new WindowsExplorerMenuOperation(provider.GetRequiredService<IConfiguration>());
+        });
         builder.Services.AddScoped<RequestMetadata>();
         builder.Services.AddSingleton<JwtTokenService>();
-        builder.Services.AddSingleton<IClientSessionAuthorization>(new FixtureSessionAuthorization(account, session));
+        builder.Services.AddSingleton<IClientSessionAuthorization>(new FixtureSessionAuthorization(account, session, otherAccount, otherSession));
         builder.Services.AddSingleton<IClientSessionEvents, FixtureEvents>();
         builder.Services.AddSingleton(new DbContextOptions<MizonDatabaseContext>());
         builder.Services.AddSingleton(new LocalMediaContentStore([]));
@@ -95,6 +104,7 @@ internal static class RequestInputValidationChecks
         var domains = Enum.GetValues<ResponseCacheDomain>();
         var snapshot = versions.Capture(domains, clientId: 1);
         ClientContextMiddleware.Clients.TryAdd(account, 1);
+        ClientContextMiddleware.Clients.TryAdd(otherAccount, 2);
 
         try
         {
@@ -145,17 +155,56 @@ internal static class RequestInputValidationChecks
             var jsonOptions = app.Services.GetRequiredService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
             ValidateAcceptedInputs(sampleId, jsonOptions);
             await VerifyCancellationAsync(app.Services);
+
+            Require(menuResolutions == 0, "Invalid Explorer menu input is rejected before resolving its operation.");
+            const string menuPath = "/Clients/WindowsExplorerMenu";
+            using var unauthorizedMenu = await SendAsync(menuPath, authenticated: false);
+            Require(unauthorizedMenu.StatusCode == HttpStatusCode.Unauthorized && menuResolutions == 0,
+                "The Explorer menu requires an authenticated session.");
+
+            using var english = await SendAsync(menuPath, language: "en-US");
+            using var cached = await SendAsync(menuPath, language: "en-US");
+            Require(english.Headers.Contains("Mizon-Cache-Until") && menuResolutions == 1,
+                "Explorer menu replies are privately cached.");
+            using var englishJson = JsonDocument.Parse(await cached.Content.ReadAsStringAsync());
+            var defaults = englishJson.RootElement.GetProperty("content").GetProperty("items");
+            Require(defaults.GetArrayLength() == 2 && defaults[0].GetProperty("title").GetString() == "Music"
+                && defaults[1].GetProperty("route").GetString() == "mizon://playlists"
+                && defaults[1].GetProperty("logo").GetString() == "playlists", "Explorer menu order, route and logo are serialized.");
+
+            using var persian = await SendAsync(menuPath, language: "fa-IR");
+            using var persianJson = JsonDocument.Parse(await persian.Content.ReadAsStringAsync());
+            Require(menuResolutions == 2 && persianJson.RootElement.GetProperty("content").GetProperty("items")[0]
+                .GetProperty("title").GetString() == "موسیقی", "Explorer menu cache varies by app language.");
+
+            var otherToken = app.Services.GetRequiredService<JwtTokenService>().GenerateAccessToken(otherAccount, otherSession);
+            using var customized = await SendAsync(menuPath, language: "en-US", accessToken: otherToken);
+            using var customizedJson = JsonDocument.Parse(await customized.Content.ReadAsStringAsync());
+            var customizedItems = customizedJson.RootElement.GetProperty("content").GetProperty("items");
+            Require(menuResolutions == 3 && customizedItems.GetArrayLength() == 1
+                && customizedItems[0].GetProperty("key").GetString() == "playlists",
+                "Explorer menu order/subset is selected by authenticated account and isolated by cache.");
+            using var withBody = new HttpRequestMessage(HttpMethod.Get, menuPath)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+            withBody.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var rejectedBody = await http.SendAsync(withBody);
+            Require(rejectedBody.StatusCode == HttpStatusCode.BadRequest && menuResolutions == 3,
+                "An unexpected GET body never resolves the Explorer menu operation.");
+            Console.WriteLine("PASS Explorer menu: auth, input rejection, localization, account override and cache isolation.");
             Console.WriteLine($"PASS request validation: {mapped.Count} mapped HTTP routes, {invalid.Length} malformed requests, no operation or cache invalidation, auth, localization and cancellation.");
         }
         finally
         {
             ClientContextMiddleware.Clients.TryRemove(account, out _);
+            ClientContextMiddleware.Clients.TryRemove(otherAccount, out _);
         }
 
-        async Task<HttpResponseMessage> SendAsync(string path, string? body = null, string? language = null, bool authenticated = true)
+        async Task<HttpResponseMessage> SendAsync(string path, string? body = null, string? language = null, bool authenticated = true, string? accessToken = null)
         {
             using var request = new HttpRequestMessage(body is null ? HttpMethod.Get : HttpMethod.Post, path);
-            if (authenticated) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (authenticated) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken ?? token);
             if (language is not null) request.Headers.Add("Accept-Language", language);
             if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             return await http.SendAsync(request);
@@ -193,6 +242,7 @@ internal static class RequestInputValidationChecks
         var onlyMusic = $$$"""{"content":{"musicPublicId":"{{{id}}}"}}""";
         return
         [
+            new("/Clients/WindowsExplorerMenu?clientPublicId=override", Status: HttpStatusCode.BadRequest),
             new("/Clients/Login", emptyBody, 1001, Language: "fa-IR"),
             new("/Clients/Login", """{"content":{"username":"fixture","password":"test"}}""", 1000),
             new("/Clients/Login", """{"content":{"emailAddress":"invalid","password":"test"}}""", 1001),
@@ -336,10 +386,11 @@ internal static class RequestInputValidationChecks
     private sealed record InvalidCase(string Path, string? Body = null, int? Error = null,
         HttpStatusCode Status = HttpStatusCode.OK, string? Language = null);
 
-    private sealed class FixtureSessionAuthorization(Guid account, Guid session) : IClientSessionAuthorization
+    private sealed class FixtureSessionAuthorization(Guid account, Guid session, Guid otherAccount, Guid otherSession) : IClientSessionAuthorization
     {
         public Task<bool> ValidateAsync(Guid clientPublicId, Guid sessionPublicId, bool trackActivity, CancellationToken cancellationToken) =>
-            Task.FromResult(clientPublicId == account && sessionPublicId == session);
+            Task.FromResult((clientPublicId == account && sessionPublicId == session)
+                || (clientPublicId == otherAccount && sessionPublicId == otherSession));
     }
 
     private sealed class FixtureEvents : IClientSessionEvents

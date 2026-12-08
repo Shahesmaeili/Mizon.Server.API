@@ -21,6 +21,7 @@ public static class ResponseCacheCatalog
     private static readonly FrozenDictionary<string, ResponseCacheRule> Reads = new Dictionary<string, ResponseCacheRule>(StringComparer.OrdinalIgnoreCase)
     {
         ["GET /Clients/Me"] = User<MeOperation>(15, ResponseCacheDomain.Profiles),
+        ["GET /Clients/WindowsExplorerMenu"] = User<WindowsExplorerMenuOperation>(60) with { VaryByDevice = false },
         ["GET /Clients/ClientProfile"] = User<ClientProfileOperation>(30, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
         ["GET /Clients/ClientMoodTypes"] = MoodCatalog<ClientMoodTypesOperation>(),
         ["GET /Clients/ClientMoodPreviews"] = MoodCatalog<ClientMoodPreviewsOperation>(),

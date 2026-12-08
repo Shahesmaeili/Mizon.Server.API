@@ -16,6 +16,7 @@ public static class LogicServiceCollectionExtensions
         services.AddApiOperation<LoginOperation, LoginRequest, LoginResponse>();
         services.AddApiOperation<RegisterOperation, RegisterRequest, RegisterResponse>();
         services.AddApiOperation<MeOperation, MeRequest, MeResponse>();
+        services.AddApiOperation<WindowsExplorerMenuOperation, WindowsExplorerMenuRequest, WindowsExplorerMenuResponse>();
         services.AddApiOperation<ClientMoodTypesOperation, ClientMoodTypesRequest, ClientMoodTypesResponse>();
         services.AddApiOperation<ClientMoodOperation, ClientMoodRequest, ClientMoodResponse>();
         services.AddScoped<ClientMoodInitializeOperation>();

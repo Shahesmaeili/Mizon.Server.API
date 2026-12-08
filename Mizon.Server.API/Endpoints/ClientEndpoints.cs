@@ -9,6 +9,7 @@ internal sealed class ClientEndpoints
         new Login().Map(app);
         new Register().Map(app);
         new Me().Map(app);
+        new WindowsExplorerMenu().Map(app);
         new ClientMoodTypes().Map(app);
         new ClientMoodPreviews().Map(app);
         new ClientMood().Map(app);

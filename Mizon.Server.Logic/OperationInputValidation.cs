@@ -83,7 +83,7 @@ public static class OperationInputValidation
             ?? OptionalId(request.MusicPublicId, OperationErrorCodes.Musics.MusicNotFound),
         StoryCreateRequest request => ValidateStoryCreate(request),
 
-        MeRequest or LogoutRequest or ClientSessionsRequest or TerminateOtherSessionsRequest or ClientMoodTypesRequest
+        MeRequest or WindowsExplorerMenuRequest or LogoutRequest or ClientSessionsRequest or TerminateOtherSessionsRequest or ClientMoodTypesRequest
             or MusicGenreTypesRequest or MusicReactionTypesRequest => null,
         null => ValidateMissingContent<TRequest>(),
         _ => Error(OperationErrorCodes.InvalidInput)
