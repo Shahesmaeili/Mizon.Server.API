@@ -20,6 +20,52 @@ until its provider, query and framework paths are separately validated. See
 [Mizon.Server.API/PERFORMANCE.md](../../Mizon.Server.API/PERFORMANCE.md) and
 [Logic performance](../../Mizon.Server.Logic/PERFORMANCE.md).
 
+## Running the API on Windows, Linux and macOS
+
+Clone the API and database repositories as sibling directories named
+`Mizon.Server.API` and `Mizon.Database`. Install the .NET SDK selected by
+`global.json`. From the API repository run the host project directly:
+
+```sh
+dotnet run --project Mizon.Server.API/Mizon.Server.API.csproj -c Release --no-launch-profile
+```
+
+Set `ConnectionStrings__Mizon` to a connection string for a reachable SQL Server
+database with the Mizon schema already provisioned. On macOS and Linux, use a
+SQL Server login or an authentication method configured on that host. The
+existing Windows default uses integrated authentication against the local
+`Mizon` database when no connection string is supplied. The API process and
+SQL Server can run on separate hosts. For database records with absolute
+`file:` media URLs, the serving host needs the matching files and locally valid
+paths under its configured `Media:LocalContentRoots`.
+
+The default listener is `https://localhost:5128`. Kestrel needs a certificate
+for the listener name. Set `Kestrel__Certificates__Default__Path` to its PFX
+file and supply the password through `Kestrel__Certificates__Default__Password`.
+For deployment listeners use `Kestrel:Endpoints`. Development listeners keep
+the opt-in described in [Development HTTPS on a changing LAN](tasks/2026-11-21-development-lan-https.md).
+Kestrel supports HTTP/1.1 and HTTP/2 over HTTPS on all three systems and uses
+HTTP/3 where QUIC is available.
+
+For a check that starts the host without initializing assets in the database:
+
+```sh
+dotnet run --project Mizon.Server.API/Mizon.Server.API.csproj -c Release --no-launch-profile -- --AssetInitialization:Enabled=false
+curl --cacert /path/to/local-test-certificate.pem https://localhost:5128/Clients/Me
+```
+
+An unauthenticated request should return HTTP 401. This check can run without
+a SQL Server connection on macOS and Linux. Login and data routes need the
+configured database.
+
+Publish with `dotnet publish Mizon.Server.API/Mizon.Server.API.csproj -c Release
+-r <runtime-id> --self-contained`. Use `win-x64` or `win-arm64` for Windows,
+`linux-x64` or `linux-arm64` for Linux, and `osx-arm64` or `osx-x64` for Mac.
+Start the executable from its publish directory so its local assets resolve.
+The [Server platforms workflow](../../.github/workflows/server-platforms.yml)
+publishes and starts the actual executable on Windows x64, Linux x64 and
+Apple Silicon, then checks a protected route over verified HTTPS.
+
 ## Mandatory endpoint review
 
 Every API endpoint must follow the [required API review](API.md), including

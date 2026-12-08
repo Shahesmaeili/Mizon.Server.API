@@ -41,10 +41,17 @@ builder.Services.AddSingleton(new PublicPeerMediaManifestStore(builder.Configura
 
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<RequestMetadata>();
-builder.Services.AddDbContextPool<MizonDatabaseContext>(options =>
-{
-    options.UseSqlServer("Server=localhost;Database=Mizon;Trusted_Connection=True;TrustServerCertificate=True");
-});
+var initializeAssets = builder.Configuration.GetValue("AssetInitialization:Enabled", true);
+var connectionString = builder.Configuration.GetConnectionString("Mizon");
+if (string.IsNullOrWhiteSpace(connectionString))
+    connectionString = OperatingSystem.IsWindows()
+        ? "Server=localhost;Database=Mizon;Trusted_Connection=True;TrustServerCertificate=True"
+        : null;
+
+if (initializeAssets && connectionString is null)
+    throw new InvalidOperationException("Configure ConnectionStrings:Mizon (ConnectionStrings__Mizon) for the SQL Server database.");
+
+builder.Services.AddDbContextPool<MizonDatabaseContext>(options => options.UseSqlServer(connectionString));
 
 builder.Services
     .AddAuthentication("jwt")
@@ -97,17 +104,17 @@ builder.Services.AddCors(options =>
     });
 });
 
-// A development-only configuration can own the listeners, including an HTTPS
-// listener shared by localhost and the LAN. Avoid binding that port twice.
-var useConfiguredDevelopmentEndpoints = builder.Environment.IsDevelopment() &&
-    builder.Configuration.GetValue<bool>("Server:UseConfiguredDevelopmentEndpoints") &&
-    builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any();
-using var developmentLocalhostCertificate = useConfiguredDevelopmentEndpoints
+// Deployment can configure HTTPS endpoints and certificates through Kestrel.
+// Development retains its opt-in for replacing the localhost listener.
+builder.WebHost.UseKestrelHttpsConfiguration();
+var isDevelopment = builder.Environment.IsDevelopment();
+var useConfiguredEndpoints = builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any() &&
+    (!isDevelopment || builder.Configuration.GetValue<bool>("Server:UseConfiguredDevelopmentEndpoints"));
+using var developmentLocalhostCertificate = useConfiguredEndpoints && isDevelopment
     ? ReadDevelopmentLocalhostCertificate(builder.Configuration["Server:DevelopmentLocalhostCertificateThumbprint"])
     : null;
-if (useConfiguredDevelopmentEndpoints)
+if (useConfiguredEndpoints)
 {
-    builder.WebHost.UseKestrelHttpsConfiguration();
     if (developmentLocalhostCertificate is not null)
     {
         builder.WebHost.ConfigureKestrel((context, options) =>
@@ -157,7 +164,7 @@ var app = builder.Build();
 
 // Assets are provisioned locally by a business operation, never by a public endpoint.
 var moodCatalogPath = Path.Combine(app.Environment.ContentRootPath, "App_Data", "MoodEmojis", "catalog.json");
-if (builder.Configuration.GetValue("AssetInitialization:Enabled", true) && File.Exists(moodCatalogPath))
+if (initializeAssets && File.Exists(moodCatalogPath))
 {
     await using var scope = app.Services.CreateAsyncScope();
     var imported = await scope.ServiceProvider.GetRequiredService<ClientMoodInitializeOperation>()

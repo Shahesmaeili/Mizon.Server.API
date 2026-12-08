@@ -1,0 +1,87 @@
+name: Server platforms
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  https-smoke:
+    name: HTTPS smoke (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            rid: win-x64
+            executable: Mizon.Server.API.exe
+          - os: ubuntu-24.04
+            rid: linux-x64
+            executable: Mizon.Server.API
+          - os: macos-15
+            rid: osx-arm64
+            executable: Mizon.Server.API
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Mizon.Server.API
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: Mizon.Server.API
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Shahesmaeili/Mizon.Database
+          path: Mizon.Database
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: Mizon.Server.API/global.json
+      - name: Run isolated API diagnostics
+        run: dotnet run --project Tools/ApiDiagnostics/ApiDiagnostics.csproj -c Release
+      - name: Publish and start the server
+        env:
+          MIZON_RUNTIME: ${{ matrix.rid }}
+          MIZON_EXECUTABLE: ${{ matrix.executable }}
+          DOTNET_ENVIRONMENT: Production
+          AssetInitialization__Enabled: "false"
+          Kestrel__Endpoints__Loopback__Url: https://localhost:55128
+          Kestrel__Endpoints__Loopback__Protocols: Http1AndHttp2AndHttp3
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $output = Join-Path $env:RUNNER_TEMP 'mizon-publish'
+          $tls = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'mizon-tls')
+          $certificate = Join-Path $tls.FullName 'localhost.pem'
+          dotnet dev-certs https --export-path $certificate --format PEM --no-password
+          if ($LASTEXITCODE -ne 0) { throw 'Could not export the HTTPS test certificate' }
+          $env:Kestrel__Certificates__Default__Path = $certificate
+          $env:Kestrel__Certificates__Default__KeyPath = Join-Path $tls.FullName 'localhost.key'
+
+          dotnet publish Mizon.Server.API/Mizon.Server.API.csproj -c Release -r $env:MIZON_RUNTIME --self-contained -o $output
+          if ($LASTEXITCODE -ne 0) { throw 'API publish failed' }
+          $log = Join-Path $env:RUNNER_TEMP 'mizon-server.log'
+          $errors = Join-Path $env:RUNNER_TEMP 'mizon-server-errors.log'
+          $server = Start-Process (Join-Path $output $env:MIZON_EXECUTABLE) -WorkingDirectory $output -PassThru -RedirectStandardOutput $log -RedirectStandardError $errors
+          try {
+            $client = if ($IsWindows) { 'curl.exe' } else { 'curl' }
+            $discard = if ($IsWindows) { 'NUL' } else { '/dev/null' }
+            for ($attempt = 0; $attempt -lt 30 -and !$server.HasExited; $attempt++) {
+              $status = & $client --silent --max-time 2 --cacert $certificate --output $discard --write-out '%{http_code}' https://localhost:55128/Clients/Me
+              if ($LASTEXITCODE -eq 0) {
+                if ($status -ne '401') { throw "Expected a protected API response, got HTTP $status" }
+                Write-Host 'API answered HTTP 401 over verified HTTPS.'
+                exit 0
+              }
+              Start-Sleep -Seconds 1
+            }
+            throw 'The published API did not answer over HTTPS'
+          }
+          finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id }
+            Get-Content $log, $errors
+          }
