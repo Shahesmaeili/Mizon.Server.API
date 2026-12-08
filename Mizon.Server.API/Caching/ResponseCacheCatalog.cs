@@ -7,7 +7,8 @@ namespace Mizon.Server.API.Caching;
 public enum ResponseCacheDomain
 {
     MusicContent, MusicCounters, MusicReactions, MusicComments, Playlists,
-    Stories, Profiles, Following, Relationships, Taxonomies, Identity, MusicViewHistory, MusicListening
+    Stories, Profiles, Following, Relationships, Taxonomies, Identity, MusicViewHistory, MusicListening,
+    MusicLikes, StoryEngagement, StoryViewer
 }
 
 public sealed record ResponseCacheRule(Type OperationType, TimeSpan Duration, bool Shared, ResponseCacheDomain[] Domains,
@@ -40,8 +41,11 @@ public static class ResponseCacheCatalog
         ["GET /Musics/MusicReactions"] = User<MusicReactionsOperation>(5, ResponseCacheDomain.MusicReactions, ResponseCacheDomain.MusicContent),
         ["GET /Musics/MusicReactionTypes"] = Shared<MusicReactionTypesOperation>(3600, ResponseCacheDomain.Taxonomies),
         ["GET /Musics/MusicGenreTypes"] = Shared<MusicGenreTypesOperation>(300, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Taxonomies),
-        ["GET /Musics/MusicAlbumMusics"] = User<MusicAlbumMusicsOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles),
-        ["GET /Musics/MusicContributorMusics"] = User<MusicContributorMusicsOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles),
+        // These active catalog rows include aggregate likes, but no account or playback state.
+        ["GET /Musics/MusicAlbumMusics"] = Shared<MusicAlbumMusicsOperation>(300, ResponseCacheDomain.MusicContent,
+            ResponseCacheDomain.MusicLikes, ResponseCacheDomain.Profiles, ResponseCacheDomain.Taxonomies) with { VaryByDevice = false },
+        ["GET /Musics/MusicContributorMusics"] = Shared<MusicContributorMusicsOperation>(180, ResponseCacheDomain.MusicContent,
+            ResponseCacheDomain.MusicLikes, ResponseCacheDomain.Profiles, ResponseCacheDomain.Taxonomies) with { VaryByDevice = false },
         ["GET /Musics/MusicComments"] = User<MusicCommentsOperation>(10, ResponseCacheDomain.MusicComments, ResponseCacheDomain.Profiles, ResponseCacheDomain.MusicContent),
         ["GET /Musics/MusicCommentTagSearch"] = User<MusicCommentTagSearchOperation>(20, ResponseCacheDomain.Profiles, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Relationships),
         ["GET /Persons/FeaturedPersons"] = User<FeaturedPersonsOperation>(15, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships, ResponseCacheDomain.Following),
@@ -51,9 +55,12 @@ public static class ResponseCacheCatalog
         ["POST /Musics/MusicLibrary"] = User<MusicLibraryOperation>(10, ResponseCacheDomain.Playlists, ResponseCacheDomain.MusicContent),
         ["POST /Musics/MusicPlaylistDetails"] = User<MusicPlaylistDetailsOperation>(10, ResponseCacheDomain.Playlists, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
         ["POST /Musics/MusicFeatures"] = User<MusicFeaturesOperation>(10, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Profiles),
-        ["GET /Stories/Stories"] = User<StoriesOperation>(5, ResponseCacheDomain.Stories, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
-        ["GET /Stories/MusicStories"] = User<MusicStoriesOperation>(5, ResponseCacheDomain.Stories, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
-        ["GET /Stories/StoryDetails"] = User<StoryDetailsOperation>(3, ResponseCacheDomain.Stories, ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships, ResponseCacheDomain.MusicContent),
+        ["GET /Stories/Stories"] = User<StoriesOperation>(30, ResponseCacheDomain.Stories, ResponseCacheDomain.StoryViewer,
+            ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
+        ["GET /Stories/MusicStories"] = User<MusicStoriesOperation>(30, ResponseCacheDomain.Stories, ResponseCacheDomain.StoryViewer,
+            ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships),
+        ["GET /Stories/StoryDetails"] = User<StoryDetailsOperation>(15, ResponseCacheDomain.Stories, ResponseCacheDomain.StoryEngagement,
+            ResponseCacheDomain.Profiles, ResponseCacheDomain.Relationships, ResponseCacheDomain.MusicContent),
         ["GET /Medias/Media"] = Shared<MediaOperation>(60, ResponseCacheDomain.MusicContent),
         // Search streams, live sessions, byte ranges and the current peer
         // manifest remain on their normal transport/authorization paths.
@@ -71,7 +78,7 @@ public static class ResponseCacheCatalog
         [typeof(UpdateSessionInactivityOperation)] = [],
         [typeof(ConfirmSessionOperation)] = [],
         [typeof(ClientMoodOperation)] = [ResponseCacheDomain.Profiles],
-        [typeof(MusicLikeOperation)] = [ResponseCacheDomain.MusicCounters, ResponseCacheDomain.Following],
+        [typeof(MusicLikeOperation)] = [ResponseCacheDomain.MusicCounters, ResponseCacheDomain.MusicLikes, ResponseCacheDomain.Following],
         [typeof(MusicViewOperation)] = [ResponseCacheDomain.MusicCounters, ResponseCacheDomain.MusicViewHistory],
         [typeof(MusicPlayOperation)] = [ResponseCacheDomain.Following, ResponseCacheDomain.MusicCounters, ResponseCacheDomain.MusicListening],
         [typeof(MusicReactionOperation)] = [ResponseCacheDomain.MusicReactions, ResponseCacheDomain.Following],
@@ -80,8 +87,8 @@ public static class ResponseCacheCatalog
         [typeof(MusicPlaylistCreateOperation)] = [ResponseCacheDomain.Playlists, ResponseCacheDomain.Following],
         [typeof(MusicPlaylistMembershipOperation)] = [ResponseCacheDomain.Playlists, ResponseCacheDomain.Following],
         [typeof(StoryCreateOperation)] = [ResponseCacheDomain.Stories, ResponseCacheDomain.Following],
-        [typeof(StoryViewOperation)] = [ResponseCacheDomain.Stories, ResponseCacheDomain.Following],
-        [typeof(StoryLikeOperation)] = [ResponseCacheDomain.Stories],
+        [typeof(StoryViewOperation)] = [ResponseCacheDomain.StoryViewer, ResponseCacheDomain.StoryEngagement, ResponseCacheDomain.Following],
+        [typeof(StoryLikeOperation)] = [ResponseCacheDomain.StoryEngagement],
     }.ToFrozenDictionary();
 
     public static ResponseCacheRule? GetRule(HttpContext context) =>

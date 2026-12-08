@@ -17,6 +17,8 @@ using Microsoft.Extensions.Logging;
 using Mizon.Server;
 using Mizon.Server.API.Caching;
 using Mizon.Server.API.Middlewares;
+using Mizon.Server.Logic.Operations.Musics;
+using Mizon.Server.Logic.Operations.Stories;
 
 internal static class ResponseCacheChecks
 {
@@ -53,7 +55,12 @@ internal static class ResponseCacheChecks
         });
         app.UseMizonRequestLocalization();
         app.UseOutputCache();
-        foreach (var path in new[] { "/Musics/Music", "/Clients/Me", "/Clients/ClientMoodTypes", "/Clients/ClientMoodPreviews", "/Persons/PersonProfile", "/Musics/MusicCommentTagSearch", "/Search/Global", "/fixture/unlisted" })
+        foreach (var path in new[]
+        {
+            "/Musics/Music", "/Clients/Me", "/Clients/ClientMoodTypes", "/Clients/ClientMoodPreviews", "/Persons/PersonProfile",
+            "/Musics/MusicCommentTagSearch", "/Search/Global", "/fixture/unlisted",
+            "/Musics/MusicAlbumMusics", "/Musics/MusicContributorMusics", "/Stories/Stories", "/Stories/MusicStories", "/Stories/StoryDetails"
+        })
             app.MapGet(path, (HttpContext context) => fixture.HandleAsync(context));
         foreach (var path in new[] { "/Musics/MusicLibrary", "/Musics/MusicView", "/Musics/MusicPlaylistMembership" })
             app.MapPost(path, (HttpContext context) => fixture.HandleAsync(context));
@@ -214,6 +221,8 @@ internal static class ResponseCacheChecks
                 "current-generation results still cache normally");
             Console.WriteLine("PASS response cache: mutation invalidation and in-flight stale-population race.");
 
+            await VerifyTrackReadsAsync();
+
             using var cancellation = new CancellationTokenSource();
             var cancelledRead = SendAsync("/Musics/Music?case=cancel", token: cancellation.Token);
             await fixture.CancelStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -231,6 +240,77 @@ internal static class ResponseCacheChecks
             fixture.ReleaseRace.TrySetResult();
             await app.StopAsync();
         }
+
+        async Task VerifyTrackReadsAsync()
+        {
+            foreach (var (endpoint, minimumTtl) in new[] { ("MusicAlbumMusics", 295), ("MusicContributorMusics", 175) })
+            {
+                var path = $"/Musics/{endpoint}?case={endpoint}&MusicPublicId={Fixture.ClientOne:D}";
+                var initial = await SendAsync(path, language: "en-US");
+                var anotherDevice = await SendAsync(path, client: Fixture.ClientTwo, session: Fixture.SessionTwo,
+                    device: "fixture-device-two", language: "en-US");
+                Require(initial.Body == anotherDevice.Body && HasRemainingTtl(initial, minimumTtl),
+                    $"{endpoint} shares a useful lifetime across authenticated users and devices");
+                Require((await SendAsync(path, language: "fa-IR")).Body != initial.Body &&
+                    (await SendAsync(path.Replace(Fixture.ClientOne.ToString("D"), Fixture.ClientTwo.ToString("D")),
+                        language: "en-US")).Body != initial.Body &&
+                    (await SendAsync(path, authenticated: false)).Status == HttpStatusCode.Unauthorized,
+                    $"{endpoint} varies by track and language and requires authorization");
+                await InvalidateForAsync<MusicViewOperation>();
+                await InvalidateForAsync<MusicPlayOperation>();
+                Require((await SendAsync(path, language: "en-US")).Body == initial.Body,
+                    $"{endpoint} survives the view and play writes that do not alter its cards");
+                await InvalidateForAsync<MusicLikeOperation>();
+                Require((await SendAsync(path, language: "en-US")).Body != initial.Body,
+                    $"{endpoint} is refreshed after a music like changes its count");
+            }
+
+            var home = "/Stories/Stories?case=story-home";
+            var rail = $"/Stories/MusicStories?case=story-rail&MusicPublicId={Fixture.ClientOne:D}";
+            var detail = $"/Stories/StoryDetails?case=story-detail&StoryPublicId={Fixture.ClientOne:D}";
+            var homeBefore = await SendAsync(home);
+            var railBefore = await SendAsync(rail);
+            var detailBefore = await SendAsync(detail);
+            var otherSession = await SendAsync(rail, session: Fixture.SessionTwo);
+            var otherAccount = await SendAsync(rail, client: Fixture.ClientTwo);
+            Require(HasRemainingTtl(railBefore, 25) && HasRemainingTtl(detailBefore, 10)
+                && railBefore.Body == (await SendAsync(rail)).Body && railBefore.Body != otherSession.Body
+                && railBefore.Body != otherAccount.Body,
+                "story rails have cache hits with account and session isolation");
+            await InvalidateForAsync<StoryLikeOperation>();
+            Require((await SendAsync(home)).Body == homeBefore.Body && (await SendAsync(rail)).Body == railBefore.Body
+                && (await SendAsync(detail)).Body != detailBefore.Body,
+                "story likes invalidate detail engagement but preserve list entries");
+
+            var otherDetail = await SendAsync(detail, client: Fixture.ClientTwo);
+            await InvalidateForAsync<StoryViewOperation>();
+            Require((await SendAsync(home)).Body != homeBefore.Body && (await SendAsync(rail)).Body != railBefore.Body
+                && (await SendAsync(rail, session: Fixture.SessionTwo)).Body != otherSession.Body
+                && (await SendAsync(rail, client: Fixture.ClientTwo)).Body == otherAccount.Body,
+                "a story view refreshes the viewer's lists across sessions while keeping another account's list");
+            Require((await SendAsync(detail, client: Fixture.ClientTwo)).Body != otherDetail.Body,
+                "a story view refreshes detail totals for the other account");
+            await InvalidateForAsync<StoryCreateOperation>();
+            Require((await SendAsync(rail, client: Fixture.ClientTwo)).Body != otherAccount.Body,
+                "a new story invalidates lists across accounts");
+
+            var expiring = $"/Stories/MusicStories?case=story-expiry&MusicPublicId={Fixture.ClientOne:D}";
+            var original = await SendAsync(expiring);
+            var expiresAt = Parse(original.Body).ExpiresAt!.Value;
+            Require(original.Deadline == expiresAt.ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture)
+                && (await SendAsync(expiring)).Body == original.Body, "story expiration caps the response deadline");
+            var remaining = expiresAt - DateTimeOffset.UtcNow;
+            if (remaining > TimeSpan.Zero) await Task.Delay(remaining + TimeSpan.FromMilliseconds(50));
+            Require((await SendAsync(expiring)).Body != original.Body, "an expired story response is never served from the cache");
+            Console.WriteLine("PASS track reads: catalog sharing, independent likes, private story lists, scoped views and story expiry.");
+        }
+
+        ValueTask InvalidateForAsync<TOperation>() => versions.InvalidateAsync(1,
+            ResponseCacheCatalog.GetInvalidatedDomains(typeof(TOperation))
+            ?? throw new InvalidOperationException("The operation must declare cache invalidations."));
+
+        static bool HasRemainingTtl(Reply reply, int seconds) => long.TryParse(reply.Deadline, out var deadline)
+            && DateTimeOffset.FromUnixTimeMilliseconds(deadline) - DateTimeOffset.UtcNow > TimeSpan.FromSeconds(seconds);
 
         async Task<Reply> SendAsync(string path, string? body = null, Guid? client = null, Guid? session = null,
             bool authenticated = true, CancellationToken token = default, string? device = null,
@@ -312,6 +392,7 @@ internal static class ResponseCacheChecks
             DateTimeOffset? expiresAt = label switch
             {
                 "expiry" => DateTimeOffset.UtcNow.AddMilliseconds(300),
+                "story-expiry" => DateTimeOffset.UtcNow.AddSeconds(1),
                 "slow-expiry" => DateTimeOffset.UtcNow.AddMilliseconds(700),
                 "expired" => DateTimeOffset.UtcNow.AddSeconds(-1),
                 _ => null

@@ -45,7 +45,7 @@ public sealed class CachingApiOperationExecutor(ApiOperationExecutor inner, IHtt
         {
             // Also cover a write committed before a subsequent read/serialization
             // error after the input has passed validation.
-            if (invalidations is not null) await versions.InvalidateAsync(invalidations);
+            if (invalidations is { Length: > 0 }) await versions.InvalidateAsync(metadata?.ClientId ?? 0, invalidations);
         }
     }
 }

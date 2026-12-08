@@ -25,7 +25,7 @@ public sealed class MizonResponseCachePolicy(ResponseCacheVersions versions, IOp
         http.Response.Headers.CacheControl = "private, no-store";
         if (!options.Value.Enabled || http.User.Identity?.IsAuthenticated != true) return;
         var metadata = http.RequestServices.GetRequiredService<RequestMetadata>();
-        if (metadata.ClientId is null || metadata.ClientPublicId is null || metadata.SessionPublicId is null) return;
+        if (metadata.ClientId is not int clientId || metadata.ClientPublicId is null || metadata.SessionPublicId is null) return;
         if (request.Headers.ContainsKey("Range") || request.QueryString.Value?.Length > 16384) return;
         CacheControlHeaderValue? directives = null;
         if (request.Headers.TryGetValue("Cache-Control", out var cacheControl)
@@ -51,10 +51,10 @@ public sealed class MizonResponseCachePolicy(ResponseCacheVersions versions, IOp
             : new StringValues(["Accept", "Accept-Encoding", "Accept-Language", "Content-Type", "Origin"]);
         if (!rule.Shared)
             context.CacheVaryByRules.VaryByValues["identity"] = $"{metadata.ClientPublicId:N}:{metadata.SessionPublicId:N}";
-        var snapshot = versions.Capture(rule.Domains);
+        var snapshot = versions.Capture(rule.Domains, clientId);
         for (var index = 0; index < rule.Domains.Length; index++)
         {
-            var tag = ResponseCacheVersions.Tag(rule.Domains[index], snapshot[index]);
+            var tag = ResponseCacheVersions.Tag(rule.Domains[index], snapshot[index], clientId);
             context.Tags.Add(tag);
             context.CacheVaryByRules.VaryByValues[$"domain-{index}"] = tag;
         }
@@ -64,7 +64,7 @@ public sealed class MizonResponseCachePolicy(ResponseCacheVersions versions, IOp
         context.AllowCacheStorage = true;
         context.AllowLocking = true;
         context.ResponseExpirationTimeSpan = rule.Duration;
-        http.Features.Set(new ResponseCacheRequestState(context, rule, snapshot, clock));
+        http.Features.Set(new ResponseCacheRequestState(context, rule, snapshot, clientId, clock));
 
     }
 
@@ -79,7 +79,7 @@ public sealed class MizonResponseCachePolicy(ResponseCacheVersions versions, IOp
             || http.Response.StatusCode != StatusCodes.Status200OK
             || http.Response.Headers.ContainsKey("Set-Cookie")
             || http.RequestAborted.IsCancellationRequested
-            || state is null || !versions.IsCurrent(state.Rule.Domains, state.Versions)
+            || state is null || !versions.IsCurrent(state.Rule.Domains, state.Versions, state.ClientId)
             || outcome.ExpiresAt <= clock.GetUtcNow())
             context.AllowCacheStorage = false;
         return ValueTask.CompletedTask;

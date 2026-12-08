@@ -23,7 +23,8 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicReactions | GET | 5 s | 3 s | Account + session |
 | Musics/MusicReactionTypes | GET | 1 h | 15 min | Shared |
 | Musics/MusicGenreTypes | GET | 5 min | 3 min | Shared |
-| Musics/MusicAlbumMusics, MusicContributorMusics | GET | 30 s | 12 s | Account + session. Bounded by track ID, with catalog, counter and profile invalidation. |
+| Musics/MusicAlbumMusics | GET | 5 min | 2 min | Shared active album cards. Varies by track and language. |
+| Musics/MusicContributorMusics | GET | 3 min | 1 min | Shared active singer catalog. Varies by track and language. |
 | Musics/MusicComments | GET | 10 s | 5 s | Account + session |
 | Musics/MusicCommentTagSearch | GET | 20 s | 10 s | Account + session |
 | Musics/MusicPlaylists, MusicLibrary, MusicPlaylistDetails | POST | 10 s | 6 s | Account + session |
@@ -33,8 +34,8 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicCommentInsights | GET | 20 s | 10 s | Shared all-time comments, replies and timestamp counts |
 | Musics/MusicListeningInsights | GET | 30 s | 15 s | Shared all-time plays and listener counts, invalidated by plays |
 | Musics/MusicPulseInsights | GET | 120 s | 60 s | Empty aggregate until an opt-in data source exists, vary by track |
-| Stories/Stories, MusicStories | GET | 5 s | 3 s | Account + session |
-| Stories/StoryDetails | GET | 3 s | 2 s | Account + session |
+| Stories/Stories, MusicStories | GET | 30 s | 15 s | Account + session, capped by earliest story expiry |
+| Stories/StoryDetails | GET | 15 s | 8 s | Account + session, capped by story expiry |
 | Medias/Media | GET | 60 s | 15 s | Shared |
 | Search/Global | GET | Streamed | Streamed | Incremental NDJSON |
 | Medias/MediaContent, PeerManifest | GET | Live | Live | Ranges and current peer publication |
@@ -62,9 +63,16 @@ No-cache refreshes server storage.
 
 Server write operations invalidate fixed dependency domains. SDK mutations
 advance local domain generations even if the response is lost after a commit.
-A read from before a write cannot restore the new generation. Other devices
-observe changes at expiry or through their existing live events. Multiple API
-processes require coordinated invalidation in addition to a shared store.
+A read from before a write cannot restore the new generation. Album and
+singer cards count likes, so views and plays leave their cache intact.
+Music likes invalidate both catalog endpoints. Story creation invalidates all
+story reads. Story likes invalidate details, and story views invalidate
+detail totals and the viewer's lists across their sessions. The server uses
+128 fixed generation buckets for the latter. Bucket collisions may cause
+extra misses, while the full account/session key keeps responses separated.
+Other SDK instances observe changes at expiry or through their existing live
+events. Multiple API processes require coordinated invalidation in addition
+to a shared store.
 
 See [the required API review](../../docs/ai/API.md) for new endpoints.
 

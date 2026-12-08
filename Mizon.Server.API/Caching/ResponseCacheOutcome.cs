@@ -34,4 +34,4 @@ public sealed class ResponseCacheOutcome
     }
 }
 
-internal sealed record ResponseCacheRequestState(OutputCacheContext Context, ResponseCacheRule Rule, long[] Versions, TimeProvider Clock);
+internal sealed record ResponseCacheRequestState(OutputCacheContext Context, ResponseCacheRule Rule, long[] Versions, int ClientId, TimeProvider Clock);

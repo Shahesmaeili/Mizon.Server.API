@@ -93,7 +93,7 @@ internal static class RequestInputValidationChecks
         var token = app.Services.GetRequiredService<JwtTokenService>().GenerateAccessToken(account, session);
         var versions = app.Services.GetRequiredService<ResponseCacheVersions>();
         var domains = Enum.GetValues<ResponseCacheDomain>();
-        var snapshot = versions.Capture(domains);
+        var snapshot = versions.Capture(domains, clientId: 1);
         ClientContextMiddleware.Clients.TryAdd(account, 1);
 
         try
@@ -141,7 +141,7 @@ internal static class RequestInputValidationChecks
                 (await shortSearch.Content.ReadAsStringAsync()).Length == 0, "short search still returns an empty stream");
 
             Require(operationResolutions == 0, "invalid routes never resolved a database-backed operation");
-            Require(versions.IsCurrent(domains, snapshot), "invalid writes do not invalidate the response cache");
+            Require(versions.IsCurrent(domains, snapshot, clientId: 1), "invalid writes do not invalidate the response cache");
             var jsonOptions = app.Services.GetRequiredService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
             ValidateAcceptedInputs(sampleId, jsonOptions);
             await VerifyCancellationAsync(app.Services);
