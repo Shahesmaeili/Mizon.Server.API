@@ -42,8 +42,8 @@ internal static class RelatedTracksSqlChecks
             var albums = new MusicAlbumMusicsOperation(database);
             var artists = new MusicContributorMusicsOperation(database);
             var albumResult = await albums.HandleAsync(new() { Content = new() { MusicPublicId = anchor.PublicId } }, null, token);
-            Check(albumResult.Content!.Musics.Select(track => track.PublicId).ToHashSet().SetEquals([anchor.PublicId, albumTrack.PublicId]),
-                "album contains only the active members, including the current song");
+            Check(albumResult.Content!.Musics.Select(track => track.PublicId).SequenceEqual([albumTrack.PublicId]),
+                "album contains only active members besides the current song");
             var artistResult = await artists.HandleAsync(new() { Content = new() { MusicPublicId = anchor.PublicId } }, null, token);
             var songs = artistResult.Content!.Musics;
             Check(songs.Count == 2 && songs.Select(track => track.PublicId).ToHashSet().SetEquals([albumTrack.PublicId, vocalistTrack.PublicId]),
@@ -51,11 +51,26 @@ internal static class RelatedTracksSqlChecks
             Check(songs.All(track => track.Contributors.Any(credit => credit.PersonPublicId == performer.PublicId && credit.IsVocal == true))
                 && songs.All(track => track.DurationSeconds is null && track.GenreTitle is null),
                 "discovery credits carry public performer IDs and missing metadata stays missing");
+            var releases = Enumerable.Range(1, 13).Select(day => new Music
+            {
+                Title = $"Release {day}", IsActive = true, ReleaseDateTime = new DateTimeOffset(2020, 1, day, 0, 0, 0, TimeSpan.Zero)
+            }).ToArray();
+            database.AddRange(releases.Reverse().Select(track => new MusicContributor
+            {
+                Music = track, Person = performer, MusicContributorTypeId = 1
+            }));
+            albumTrack.ReleaseDateTime = new DateTimeOffset(2019, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            vocalistTrack.ReleaseDateTime = albumTrack.ReleaseDateTime;
+            await database.SaveChangesAsync(token);
+            var newest = await artists.HandleAsync(new() { Content = new() { MusicPublicId = anchor.PublicId } }, null, token);
+            Check(newest.Content!.Musics.Select(track => track.PublicId).SequenceEqual(releases.Reverse().Take(10).Select(track => track.PublicId)),
+                "artist rail returns only the ten newest releases in release order, independent of inserted ID order");
+
             var absent = await albums.HandleAsync(new() { Content = new() { MusicPublicId = hidden.PublicId } }, null, token);
             Check(absent.Error is not null && absent.Content is null, "inactive anchors are unavailable");
             var withoutAlbum = await albums.HandleAsync(new() { Content = new() { MusicPublicId = vocalistTrack.PublicId } }, null, token);
             Check(withoutAlbum.Content is { Musics.Count: 0 }, "an active track without an album returns an empty rail");
-            Console.WriteLine("PASS SQL Server related tracks: album membership, vocal roles, deduplication, inactive tracks and discovery metadata.");
+            Console.WriteLine("PASS SQL Server related tracks: album exclusion, ten latest releases, vocal roles, deduplication, inactive tracks and discovery metadata.");
         }
         finally
         {

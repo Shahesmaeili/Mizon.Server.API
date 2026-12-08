@@ -21,6 +21,12 @@ if (args.Contains("--seed-person-profiles", StringComparer.Ordinal))
     return;
 }
 
+if (args is ["--seed-music-discussion"])
+{
+    await MusicDiscussionFixtureCommand.RunAsync();
+    return;
+}
+
 const string assetsPath = @"D:\source\repos\Mizon.Windows\Mizon.Windows\Assets";
 var imageFiles = Enumerable.Range(1, 4)
     .Select(index => Path.Combine(assetsPath, $"image{index}.jpeg"))

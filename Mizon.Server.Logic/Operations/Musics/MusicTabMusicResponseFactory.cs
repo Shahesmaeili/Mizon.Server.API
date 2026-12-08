@@ -14,8 +14,7 @@ internal static class MusicTabMusicResponseFactory
 
         var query = mizonDatabaseContext.Musics.AsNoTracking().Where(m => musicIds.Contains(m.Id));
         if (activeOnly) query = query.Where(m => m.IsActive);
-        var musicRows = await query.OrderByDescending(m => m.Id)
-            .Select(m => new
+        var musicRows = await query.Select(m => new
             {
                 m.Id,
                 PublicId = m.PublicId,
@@ -30,7 +29,7 @@ internal static class MusicTabMusicResponseFactory
                 PersianGenreTitle = includeDiscoveryMetadata
                     ? m.MusicGenres.OrderBy(genre => genre.Id).Select(genre => genre.MusicGenreType!.PersianTitle).FirstOrDefault() : null
             })
-            .ToListAsync(cancellationToken);
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
 
         var contributors = await mizonDatabaseContext.MusicContributors
             .AsNoTracking()
@@ -62,7 +61,8 @@ internal static class MusicTabMusicResponseFactory
                     IsVocal = contributor.IsVocal
                 }).ToList());
 
-        var musics = musicRows.Select(music => new MusicTabMusicItemResponse
+        // The callers already selected and ordered the IDs before the separate card queries.
+        var musics = musicIds.Where(musicRows.ContainsKey).Select(id => musicRows[id]).Select(music => new MusicTabMusicItemResponse
         {
             PublicId = music.PublicId,
             Title = music.Title,

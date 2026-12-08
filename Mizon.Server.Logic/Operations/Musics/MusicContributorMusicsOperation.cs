@@ -36,9 +36,10 @@ public sealed class MusicContributorMusicsOperation(MizonDatabaseContext mizonDa
             .Distinct()
             .Join(mizonDatabaseContext.Musics.AsNoTracking(), id => id, candidate => candidate.Id, (id, candidate) => candidate)
             .Where(candidate => candidate.IsActive)
-            .OrderByDescending(candidate => candidate.Id)
+            .OrderByDescending(candidate => candidate.ReleaseDateTime ?? candidate.CreateDateTime)
+            .ThenByDescending(candidate => candidate.Id)
             .Select(candidate => candidate.Id)
-            .Take(30)
+            .Take(10)
             .ToListAsync(cancellationToken);
 
         return await MusicTabMusicResponseFactory.CreateAsync(mizonDatabaseContext, musicIds, cancellationToken, activeOnly: true, includeDiscoveryMetadata: true);

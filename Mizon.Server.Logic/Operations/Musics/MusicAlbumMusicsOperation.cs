@@ -8,7 +8,7 @@ public sealed class MusicAlbumMusicsOperation(MizonDatabaseContext mizonDatabase
         var music = await mizonDatabaseContext.Musics
             .AsNoTracking()
             .Where(m => m.PublicId == request.Content!.MusicPublicId && m.IsActive)
-            .Select(m => new { m.MusicAlbumId })
+            .Select(m => new { m.Id, m.MusicAlbumId })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (music is null)
@@ -19,7 +19,7 @@ public sealed class MusicAlbumMusicsOperation(MizonDatabaseContext mizonDatabase
 
         var musicIds = await mizonDatabaseContext.Musics
             .AsNoTracking()
-            .Where(m => m.MusicAlbumId == music.MusicAlbumId)
+            .Where(m => m.MusicAlbumId == music.MusicAlbumId && m.Id != music.Id)
             .Where(m => m.IsActive)
             .OrderByDescending(m => m.Id)
             .Select(m => m.Id)
