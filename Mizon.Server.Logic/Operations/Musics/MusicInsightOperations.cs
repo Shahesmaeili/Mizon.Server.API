@@ -7,11 +7,9 @@ public sealed class MusicViewHistoryOperation(MizonDatabaseContext database)
         RequestMetadata? metadata, CancellationToken token)
     {
         var input = request.Content!;
-        var id = await MusicInsightTracks.Active(database, input.MusicPublicId).Select(track => (int?)track.Id).FirstOrDefaultAsync(token);
-        if (id is null) return MusicInsightTracks.NotFound<MusicViewHistoryResponse>();
-
-        var history = await MusicViewTrendOperation.ReadHistoryAsync(database, id.Value, input.Period!, DateTimeOffset.UtcNow, token);
-        return new() { Content = history };
+        var history = await MusicViewTrendOperation.ReadActiveTrackHistoryAsync(database, input.MusicPublicId,
+            input.Period!, DateTimeOffset.UtcNow, token);
+        return history is null ? MusicInsightTracks.NotFound<MusicViewHistoryResponse>() : new() { Content = history };
     }
 }
 

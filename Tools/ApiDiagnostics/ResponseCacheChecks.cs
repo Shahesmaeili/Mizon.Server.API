@@ -59,6 +59,7 @@ internal static class ResponseCacheChecks
         {
             "/Musics/Music", "/Clients/Me", "/Clients/ClientMoodTypes", "/Clients/ClientMoodPreviews", "/Persons/PersonProfile",
             "/Musics/MusicCommentTagSearch", "/Search/Global", "/fixture/unlisted",
+            "/Medias/Media", "/Musics/MusicStemMix", "/Musics/MusicViewHistory", "/Musics/MusicFile", "/Musics/MusicComments",
             "/Musics/MusicAlbumMusics", "/Musics/MusicContributorMusics", "/Stories/Stories", "/Stories/MusicStories", "/Stories/StoryDetails"
         })
             app.MapGet(path, (HttpContext context) => fixture.HandleAsync(context));
@@ -123,6 +124,23 @@ internal static class ResponseCacheChecks
                 Require(a.Body == b.Body && b.Deadline is not null && anotherAccount.Body != a.Body,
                     path + " caches read-only data with account isolation");
             }
+            foreach (var path in new[] { "/Medias/Media", "/Musics/MusicViewHistory", "/Musics/MusicStemMix", "/Musics/MusicFile" })
+            {
+                var label = "shared-" + path;
+                var url = path + "?case=" + label;
+                var firstDevice = await SendAsync(url, device: "device-one");
+                var secondDevice = await SendAsync(url, client: Fixture.ClientTwo, session: Fixture.SessionTwo, device: "device-two");
+                var otherMedia = await SendAsync(url + "&fixtureId=other", device: "device-two");
+                Require(firstDevice.Body == secondDevice.Body && secondDevice.Age.HasValue && otherMedia.Body != secondDevice.Body
+                    && fixture.Count(label) == 2, path + " shares unchanged data across devices and still varies by query");
+                Require((await SendAsync(url, authenticated: false)).Status == HttpStatusCode.Unauthorized,
+                    path + " is authenticated even when warm");
+            }
+            const string discussion = "/Musics/MusicComments?case=private-comments";
+            var mine = await SendAsync(discussion);
+            var theirs = await SendAsync(discussion, client: Fixture.ClientTwo, session: Fixture.SessionTwo);
+            Require((await SendAsync(discussion)).Body == mine.Body && theirs.Body != mine.Body && fixture.Count("private-comments") == 2,
+                "comment votes and discussion remain separated by account and session");
             var anonymous = await SendAsync("/Musics/Music?case=get&MusicPublicId=one", authenticated: false);
             Require(anonymous.Status == HttpStatusCode.Unauthorized, "warm cache never bypasses authentication");
             Console.WriteLine("PASS response cache: actual GET hits, query/client/session isolation, shared catalog and authorization ordering.");

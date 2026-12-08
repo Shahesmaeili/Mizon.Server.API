@@ -17,8 +17,8 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/Music | GET | 10 s | 7 s | Account + session |
 | Musics/MusicSuggestion | GET | Live | Live | Authenticated random draw per request |
 | Musics/MusicContributors | GET | 5 min | 2 min | Shared |
-| Musics/MusicFile | GET | 60 s | 15 s | Shared |
-| Musics/MusicStemMix | GET | 5 min | 60 s | Shared |
+| Musics/MusicFile | GET | 120 s | 60 s | Shared across devices. Signed links bypass caching. |
+| Musics/MusicStemMix | GET | 5 min | 2 min | Shared across devices |
 | Musics/MusicFileWaveform | GET | 1 h | 15 min | Shared |
 | Musics/MusicLyric, MusicLyricLine | GET | 1 h | 10 min | Shared |
 | Musics/MusicReactions | GET | 5 s | 3 s | Account + session |
@@ -26,18 +26,18 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicGenreTypes | GET | 5 min | 3 min | Shared |
 | Musics/MusicAlbumMusics | GET | 5 min | 2 min | Shared active album cards. Varies by track and language. |
 | Musics/MusicContributorMusics | GET | 3 min | 1 min | Shared active singer catalog. Varies by track and language. |
-| Musics/MusicComments | GET | 10 s | 5 s | Account + session |
+| Musics/MusicComments | GET | 15 s | 8 s | Account + session |
 | Musics/MusicCommentTagSearch | GET | 20 s | 10 s | Account + session |
 | Musics/MusicPlaylists, MusicLibrary, MusicPlaylistDetails | POST | 10 s | 6 s | Account + session |
 | Musics/MusicFeatures | POST | 10 s | 5 s | Account + session |
 | Musics/MusicViewTrend | GET | 30 s | 15 s | Shared aggregate, normalized track and period |
-| Musics/MusicViewHistory | GET | 30 s | 15 s | Shared view buckets, vary by track and period, invalidated by views |
+| Musics/MusicViewHistory | GET | 30 s | 15 s | Shared across devices. Varies by track and period, invalidated by views. |
 | Musics/MusicCommentInsights | GET | 20 s | 10 s | Shared all-time comments, replies and timestamp counts |
 | Musics/MusicListeningInsights | GET | 30 s | 15 s | Shared all-time plays and listener counts, invalidated by plays |
 | Musics/MusicPulseInsights | GET | 120 s | 60 s | Empty aggregate until an opt-in data source exists, vary by track |
 | Stories/Stories, MusicStories | GET | 30 s | 15 s | Account + session, capped by earliest story expiry |
 | Stories/StoryDetails | GET | 15 s | 8 s | Account + session, capped by story expiry |
-| Medias/Media | GET | 60 s | 15 s | Shared |
+| Medias/Media | GET | 120 s | 60 s | Shared across devices. Signed links bypass caching. |
 | Search/Global | GET | Streamed | Streamed | Incremental NDJSON |
 | Medias/MediaContent, PeerManifest | GET | Live | Live | Ranges and current peer publication |
 
@@ -45,6 +45,9 @@ Writes such as auth, session management, follow, reactions, comments, playlist
 and story mutations always execute normally. Responses containing errors,
 cookies, unrecognized requests and expired content are bypassed.
 Signed HTTP media URLs bypass storage when their independent expiry is unknown.
+When media metadata explicitly sets `peerManifestLookupAllowed` to `false`, the
+SDK skips the probe. An enabled candidate still requires a live, authenticated
+manifest lookup before any peer transfer.
 
 ## Absolute freshness and invalidation
 

@@ -1,5 +1,14 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Media and track read optimization — 2026-12-09
+
+Equivalent media metadata, original file, view history and stem reads share
+server responses across authenticated devices. Signed links still bypass both
+caches. Media metadata exposes an optional peer-lookup capability so disabled
+peer publishing avoids manifest requests in the .NET downloader. The SDK
+coalesces repeated cacheable GET misses. View history and stem mix each issue
+one EF Core query. The session check remains live. See the [cache matrix](../../Mizon.Server.API/Caching/README.md).
+
 ## Windows Explorer context menu
 
 The authenticated GET /Clients/WindowsExplorerMenu returns an ordered, localized

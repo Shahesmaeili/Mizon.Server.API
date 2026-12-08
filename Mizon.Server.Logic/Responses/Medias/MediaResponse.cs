@@ -9,5 +9,6 @@ public sealed class MediaResponse : IApiResponse
     public string FileName { get; set; } = null!;
     public long FileSize { get; set; }
     public string StoragePath { get; set; } = null!;
+    public bool? PeerManifestLookupAllowed { get; set; }
 
 }

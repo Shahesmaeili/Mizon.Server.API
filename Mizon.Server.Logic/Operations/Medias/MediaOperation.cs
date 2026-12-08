@@ -3,7 +3,7 @@ using Mizon.Server.Logic.Responses.Medias;
 
 namespace Mizon.Server.Logic.Operations.Medias;
 
-public sealed class MediaOperation(MizonDatabaseContext mizonDatabaseContext)
+public sealed class MediaOperation(MizonDatabaseContext mizonDatabaseContext, PublicPeerMediaManifestStore? peerManifests = null)
     : IApiOperation<MediaRequest, MediaResponse>
 {
     public async Task<BaseApiResponse<MediaResponse>> HandleAsync(BaseApiRequest<MediaRequest> request, RequestMetadata? requestMetadata, CancellationToken cancellationToken)
@@ -34,18 +34,18 @@ public sealed class MediaOperation(MizonDatabaseContext mizonDatabaseContext)
             };
         }
 
-        return new()
+        var result = new MediaResponse
         {
-            Content = new()
-            {
-                MediaPublicId = media.PublicId,
-                TotalChunks = media.TotalChunks,
-                ChunkSize = media.ChunkSize,
-                FileHash = media.FileHash,
-                FileName = media.FileName,
-                FileSize = media.FileSize,
-                StoragePath = media.StoragePath,
-            }
+            MediaPublicId = media.PublicId,
+            TotalChunks = media.TotalChunks,
+            ChunkSize = media.ChunkSize,
+            FileHash = media.FileHash,
+            FileName = media.FileName,
+            FileSize = media.FileSize,
+            StoragePath = media.StoragePath,
         };
+        // This is a capability hint. A real manifest read still checks the current publication.
+        result.PeerManifestLookupAllowed = peerManifests?.CanRead(result);
+        return new() { Content = result };
     }
 }

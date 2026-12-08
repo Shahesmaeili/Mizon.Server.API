@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Mizon.Server.Logic.Responses.Medias;
 
@@ -16,12 +17,18 @@ public sealed class PublicPeerMediaManifestStore
 
     public bool IsEnabled => _directory is not null;
 
-    public async ValueTask<PeerMediaManifestResponse?> ReadAsync(MediaResponse media, CancellationToken token)
+    [MemberNotNullWhen(true, nameof(_directory))]
+    internal bool CanRead(MediaResponse media)
     {
         if (_directory is null || media.FileHash is not { Length: 64 } || !media.FileHash.All(Uri.IsHexDigit)
-            || media.FileSize <= 0 || media.ChunkSize is < 1 or > 4 * 1024 * 1024) return null;
+            || media.FileSize <= 0 || media.ChunkSize is < 1 or > 4 * 1024 * 1024) return false;
         var partCount = (media.FileSize - 1) / media.ChunkSize + 1;
-        if (partCount != media.TotalChunks || partCount is < 1 or > 65_536) return null;
+        return partCount == media.TotalChunks && partCount is >= 1 and <= 65_536;
+    }
+
+    public async ValueTask<PeerMediaManifestResponse?> ReadAsync(MediaResponse media, CancellationToken token)
+    {
+        if (!CanRead(media)) return null;
 
         var hash = media.FileHash.ToLowerInvariant();
         var chunkSize = media.ChunkSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
