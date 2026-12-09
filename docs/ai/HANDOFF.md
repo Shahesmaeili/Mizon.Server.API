@@ -1,5 +1,11 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Timed music file structure — 2026-12-09
+
+GET /Musics/MusicFileStructures serves authenticated, ordered waveform tags
+with catalog colors. The local Arezoomeh master has ten real segments.
+See the [API contract, seed and checks](tasks/2026-12-09-music-file-structures.md).
+
 ## Acoustic song recognition — 2026-12-09
 
 Authenticated duplex SignalR receives versioned spectral hashes and streams

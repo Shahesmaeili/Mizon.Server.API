@@ -38,6 +38,7 @@ public static class OperationInputValidation
         MusicContributorRequest request => RequiredMusic(request.MusicPublicId),
         MusicFileRequest request => RequiredMusic(request.MusicPublicId),
         MusicFileWaveformRequest request => RequiredId(request.MusicFilePublicId, OperationErrorCodes.Musics.MusicFileNotFound),
+        MusicFileStructuresRequest request => RequiredId(request.MusicFilePublicId, OperationErrorCodes.Musics.MusicFileNotFound),
         MusicLyricRequest request => RequiredMusic(request.MusicPublicId),
         MusicLyricLineRequest request => RequiredId(request.MusicLyricPublicId, OperationErrorCodes.Musics.MusicLyricNotFound),
         MusicLikeRequest request => RequiredMusic(request.MusicPublicId),

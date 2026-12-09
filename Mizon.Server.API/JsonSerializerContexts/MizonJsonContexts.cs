@@ -75,6 +75,8 @@ namespace Mizon.Server.API.JsonSerializerContexts;
 
 [JsonSerializable(typeof(BaseApiRequest<MusicFileWaveformRequest>))]
 [JsonSerializable(typeof(BaseApiResponse<MusicFileWaveformResponse>))]
+[JsonSerializable(typeof(BaseApiRequest<MusicFileStructuresRequest>))]
+[JsonSerializable(typeof(BaseApiResponse<MusicFileStructuresResponse>))]
 
 [JsonSerializable(typeof(BaseApiRequest<MusicFileRequest>))]
 [JsonSerializable(typeof(BaseApiResponse<MusicFileResponse>))]

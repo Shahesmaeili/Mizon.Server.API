@@ -21,6 +21,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicFile | GET | 120 s | 60 s | Shared across devices. Signed links bypass caching. |
 | Musics/MusicStemMix | GET | 5 min | 2 min | Shared across devices |
 | Musics/MusicFileWaveform | GET | 1 h | 15 min | Shared |
+| Musics/MusicFileStructures | GET | 5 min | 2 min | Shared authenticated catalog by file ID. Maintenance imports become visible within the cache expiry. |
 | Musics/MusicLyric, MusicLyricLine | GET | 1 h | 10 min | Shared |
 | Musics/MusicReactions | GET | 5 s | 3 s | Account + session |
 | Musics/MusicReactionTypes | GET | 1 h | 15 min | Shared |

@@ -38,6 +38,7 @@ public static class LogicServiceCollectionExtensions
         services.AddApiOperation<MusicSuggestionOperation, MusicSuggestionRequest, MusicSuggestionResponse>();
         services.AddApiOperation<FindClientIdOperation, FindClientIdRequest, FindClientIdResponse>();
         services.AddApiOperation<MusicFileWaveformOperation, MusicFileWaveformRequest, MusicFileWaveformResponse>();
+        services.AddApiOperation<MusicFileStructuresOperation, MusicFileStructuresRequest, MusicFileStructuresResponse>();
         services.AddApiOperation<MusicFileOperation, MusicFileRequest, MusicFileResponse>();
         services.AddApiOperation<MusicStemMixOperation, MusicStemMixRequest, MusicStemMixResponse>();
         services.AddApiOperation<MusicLyricOperation, MusicLyricRequest, MusicLyricResponse>();
