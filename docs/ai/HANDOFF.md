@@ -6,6 +6,12 @@ GET /Musics/MusicFileStructures serves authenticated, ordered waveform tags
 with catalog colors. The local Arezoomeh master has ten real segments.
 See the [API contract, seed and checks](tasks/2026-12-09-music-file-structures.md).
 
+## Arezoomeh studio lyric timing — 2026-12-09
+
+The development recording now has verified acoustic word intervals for
+22 lines. The remaining four captions retain line timing. See the
+[local catalog validation](tasks/2026-12-09-local-music-catalog.md#word-timing-from-the-studio-master).
+
 ## Acoustic song recognition — 2026-12-09
 
 Authenticated duplex SignalR receives versioned spectral hashes and streams

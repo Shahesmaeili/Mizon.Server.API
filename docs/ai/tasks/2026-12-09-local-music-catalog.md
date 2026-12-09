@@ -57,6 +57,31 @@ public portraits. The image files are provisioned with the local catalog.
 
 Babak Rouzbeh still needs a verifiable public portrait.
 
+### Word timing from the studio master
+
+On 2026-12-09 the development catalog received 121 word intervals across
+22 of the 26 Persian lines. The source recording was verified against its
+registered SHA-256. The downloaded models ran locally against that recording
+and its sample-aligned vocal stem. [Parseh Persian CTC](https://huggingface.co/parseh/aligner-fa)
+and [OmniASR CTC](https://huggingface.co/Cis-Labs/omniasr-ctc-300m-forced-aligner)
+provided acoustic boundaries on a 20 ms frame grid. A separate Whisper
+transcription served as a phrase-level check. The original LRC supplies the
+line order and approximate anchor windows.
+
+The selected starts differed from the independent OmniASR vocal alignment
+by a median of 0 ms and 90th percentile of 60 ms. This measures agreement
+between models. The four repeated nonlexical captions remain line-timed
+because the acoustic evidence did not support reliable word boundaries.
+The line text was preserved. Three line intervals had their edges adjusted
+to keep adjacent confirmed words within the corresponding line.
+
+The EF Core import ran in one transaction against the existing lyric for
+this recording. A second read confirmed 121 ordered intervals through
+the existing MusicLyricLine operation, and the earlier catalog entry was
+checked separately. The Windows header derives estimated character timing
+from the stored word intervals. Visual playback was not exercised. The
+database rows, raw lyrics, model weights and audio remain local.
+
 ## Validation
 
 | Environment | Result | Limits |
