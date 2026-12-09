@@ -39,6 +39,24 @@ share the source stereo sample count and use a shared gain to avoid clipping;
 adding them reconstructs the source at that gain. Keep the four media assets
 outside Git. Their registered length and SHA-256 are required for verification.
 
+### Timed text and contributor portraits
+
+[LRCLIB record 11809994](https://lrclib.net/api/get/11809994) matches the
+studio album and duration. EF imported 26 Persian lines against that file's
+SHA-256. The first line at 27.15 seconds matches the vocal onset, and the empty
+terminal marker at 137.63 seconds supplies the final end time. The existing
+lyrics operations returned the complete ordered timeline without word cues.
+
+The existing contributor and media operations returned three verified
+public portraits. The image files are provisioned with the local catalog.
+
+- [Mansour, Broward Center/The Parker](https://www.parkerplayhouse.com/events/detail/mansour-jafari-2025).
+- [Manouchehr Cheshmazar, Leila Kasra archive](https://lilakasra.com/manouchehr-cheshmazar).
+- [Koji Zadori, Danialbehzadi via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Koji.Zadori.jpg).
+  The original photo is unchanged and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Babak Rouzbeh still needs a verifiable public portrait.
+
 ## Validation
 
 | Environment | Result | Limits |
