@@ -24,3 +24,6 @@ secrets.json
 # Generated audio-analysis artifacts
 Tools/MusicFileAnalysis/Separated/
 
+# Media provisioned on the host for the local music catalog
+Mizon.Server.API/App_Data/MusicCatalog/
+

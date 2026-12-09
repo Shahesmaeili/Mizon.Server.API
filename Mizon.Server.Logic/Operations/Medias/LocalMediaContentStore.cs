@@ -84,6 +84,8 @@ public sealed class LocalMediaContentStore(IEnumerable<string> allowedRoots)
         ".png" => "image/png",
         ".webp" => "image/webp",
         ".gif" => "image/gif",
+        ".mp3" => "audio/mpeg",
+        ".flac" => "audio/flac",
         ".mp4" or ".m4v" => "video/mp4",
         ".mov" => "video/quicktime",
         ".glb" => "model/gltf-binary",

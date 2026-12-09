@@ -47,11 +47,15 @@ internal static class LocalMediaContentChecks
             var unsupported = Path.Combine(root.FullName, "unsupported.txt");
             var artistModel = Path.Combine(root.FullName, "performer.glb");
             var outsideModel = Path.Combine(sibling.FullName, "performer.glb");
+            var audioFile = Path.Combine(root.FullName, "track.mp3");
+            var stemFile = Path.Combine(root.FullName, "vocals.flac");
             await File.WriteAllBytesAsync(content, bytes);
             await File.WriteAllBytesAsync(outside, bytes);
             await File.WriteAllBytesAsync(unsupported, bytes);
             await File.WriteAllBytesAsync(artistModel, glb);
             await File.WriteAllBytesAsync(outsideModel, glb);
+            await File.WriteAllBytesAsync(audioFile, bytes);
+            await File.WriteAllBytesAsync(stemFile, bytes);
 
             var valid = Register(new Uri(content).AbsoluteUri, bytes.Length);
             valid.FileHash = Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -62,6 +66,10 @@ internal static class LocalMediaContentChecks
             model.FileHash = Convert.ToHexStringLower(SHA256.HashData(glb));
             model.ChunkSize = glb.Length;
             model.TotalChunks = 1;
+            var audio = Register(new Uri(audioFile).AbsoluteUri, bytes.Length);
+            audio.FileName = "track.mp3";
+            var stem = Register(new Uri(stemFile).AbsoluteUri, bytes.Length);
+            stem.FileName = "vocals.flac";
             var publicCatalog = temp.CreateSubdirectory("public-manifests").FullName;
             var digests = bytes.Chunk(4).SelectMany(static piece => SHA256.HashData(piece)).ToArray();
             var manifestPath = Path.Combine(publicCatalog, valid.FileHash + ".4.sha256");
@@ -110,7 +118,7 @@ internal static class LocalMediaContentChecks
                 options.SerializerOptions.TypeInfoResolverChain.Insert(0, MizonJsonContexts.Default));
             builder.Services.AddSingleton(new LocalMediaContentStore([root.FullName]));
             builder.Services.AddSingleton(new PublicPeerMediaManifestStore(publicCatalog));
-            builder.Services.AddSingleton<IApiOperationExecutor>(new FixtureExecutor([valid, model, .. forbidden]));
+            builder.Services.AddSingleton<IApiOperationExecutor>(new FixtureExecutor([valid, model, audio, stem, .. forbidden]));
             await using var app = builder.Build();
             app.UseAuthentication();
             app.UseAuthorization();
@@ -138,6 +146,17 @@ internal static class LocalMediaContentChecks
             Require(modelRange.Content.Headers.ContentType?.MediaType == "model/gltf-binary", "GLB uses the registered binary model content type");
             Require(modelRange.Content.Headers.ContentRange?.ToString() == $"bytes 0-19/{glb.Length}", "the model range identifies the full file size");
             Require((await modelRange.Content.ReadAsByteArrayAsync()).SequenceEqual(glb[..20]), "the range returns the exact GLB header bytes");
+
+            foreach (var (asset, contentType) in new[] { (audio, "audio/mpeg"), (stem, "audio/flac") })
+            {
+                using var anonymousAudio = await SendAsync(asset.MediaPublicId, authorized: false);
+                Require(anonymousAudio.StatusCode == HttpStatusCode.Unauthorized, $"{asset.FileName} requires a bearer token");
+                using var audioRange = await SendAsync(asset.MediaPublicId, new RangeHeaderValue(2, 5));
+                Require(audioRange.StatusCode == HttpStatusCode.PartialContent, $"{asset.FileName} is range-readable");
+                Require(audioRange.Content.Headers.ContentType?.MediaType == contentType, $"{asset.FileName} uses its audio content type");
+                Require(audioRange.Content.Headers.ContentRange?.ToString() == "bytes 2-5/8", "audio range identifies the full file size");
+                Require((await audioRange.Content.ReadAsByteArrayAsync()).SequenceEqual(bytes[2..6]), "audio range returns the registered file bytes");
+            }
 
             using var outOfBounds = await SendAsync(valid.MediaPublicId, new RangeHeaderValue(8, null));
             Require(outOfBounds.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable, "unsatisfiable range is rejected");
@@ -171,7 +190,7 @@ internal static class LocalMediaContentChecks
             using var malformed = await GetPeerManifestAsync(valid.MediaPublicId);
             Require(malformed.StatusCode == HttpStatusCode.NotFound, "an incomplete manifest fails closed");
 
-            Console.WriteLine("PASS local media: authenticated GLB/TGS ranges, restricted storage roots and opt-in peer manifests.");
+            Console.WriteLine("PASS local media: authenticated MP3/FLAC/GLB/TGS ranges, restricted storage roots and opt-in peer manifests.");
 
             async Task<HttpResponseMessage> GetPeerManifestAsync(Guid id, bool authorized = true)
             {

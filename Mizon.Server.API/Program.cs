@@ -31,6 +31,7 @@ var mediaRoot = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 var localMediaRoots = new[]
     {
         Path.Combine(mediaRoot, "MusicHomeArtwork"),
+        Path.Combine(mediaRoot, "MusicCatalog"),
         Path.Combine(mediaRoot, "MoodEmojis"),
         Path.Combine(mediaRoot, "PersonProfileFixtures"),
     }

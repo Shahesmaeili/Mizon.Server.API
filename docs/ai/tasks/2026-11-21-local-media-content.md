@@ -18,6 +18,8 @@ The Apple Music Home needs the same registered image, video and mood assets used
 
 The built-in media roots are `App_Data/MusicHomeArtwork`, `App_Data/MoodEmojis`, and `App_Data/PersonProfileFixtures` under the server content root. The authenticated endpoint serves registered `.glb` models as `model/gltf-binary` and supports byte ranges. For provisioned files outside the source tree, `Media:LocalContentRoots` accepts a list of deployment-owned absolute directories. This includes the exact `Assets/Discovery/Models` directory in the Windows checkout when a local featured-person fixture references files there. Only configure dedicated media directories writable by trusted deployment tooling. File type, registered size, local path containment, and reparse-point checks apply to every file. The endpoint accepts public IDs and derives the file path from the registered database row. Database data and schema are unchanged.
 
+The [local music catalog handoff](2026-12-09-local-music-catalog.md) describes the additional catalog root and ranged audio support.
+
 The Swift SDK release at `6b6279cff54d35e747934cf168d38331cd24c1bd` uses the API session for Windows-local media and the existing direct download path for HTTPS storage. Apple can play a video from the resulting cache file. Existing Music Home actions and controls use the same app services and business operations.
 
 ## Validation
