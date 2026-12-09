@@ -60,6 +60,21 @@ public sealed class AcousticMatcher(AcousticIndex.Lease index)
 
     public void Exclude(int fileId) => _excluded.Add(fileId);
 
+    // The full time-alignment threshold still governs everything the listener sees.
+    public int? GetCatalogLookupHint()
+    {
+        var bestFile = 0;
+        var bestScore = 15;
+        foreach (var (key, vote) in _votes)
+        {
+            if (vote.Support < 6 || vote.Last - vote.First < 12 || vote.Score <= bestScore)
+                continue;
+            bestFile = key.File;
+            bestScore = vote.Score;
+        }
+        return bestFile == 0 ? null : bestFile;
+    }
+
     public AcousticMatch[] GetConfidentMatches()
     {
         var matches = new Dictionary<int, AcousticMatch>();

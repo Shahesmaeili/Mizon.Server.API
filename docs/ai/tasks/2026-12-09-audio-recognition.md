@@ -22,7 +22,10 @@ Tracks with a changed content checksum or inactive catalog entry are excluded.
 The query cache policy is live. Only the read-only, immutable index is shared
 between requests. SQL Server remains the source of catalog identity and metadata.
 EF Core keyset reads enumerate content for indexing. At recognition time the
-catalog is queried in one batch when there are new candidates. Fingerprint
+catalog is queried in one batch when there are new candidates. Early consistent
+landmarks can start one catalog read while upload continues. The visible confidence
+threshold is unchanged. The first confident snapshot can bypass the periodic
+progress interval. Fingerprint
 packets, positions, match results and microphone audio are never persisted.
 
 ## Index generation
@@ -61,8 +64,10 @@ native-decoded instrumental to check multiple matches and unrelated synthetic
 audio to check exclusion. ApiDiagnostics supports a paced Kestrel test on a
 loopback port, using a synthetic authenticated session and read-only access to
 the catalog. The ten noisy digital crops matched at 1.98 seconds of input
-audio. The paced end-to-end loopback test returned the first match in 3.35
-seconds cold and 2.34 seconds warm, while the upload continued for ten seconds.
+audio. With EF Core 11.0.0 and SQL Server 2025 (17.0.1165.4), the paced
+loopback test dropped from 3.35 s to 2.39 s cold and from 2.34 s to 1.98 s
+warm after overlapping the first catalog read and prioritizing the first
+confirmed result. Upload continued for ten seconds.
 The development media root yielded one indexed recording. These timings do not
 include a physical microphone, remote network or a million-track index.
 

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using System.Data.Common;
 using Microsoft.AspNetCore.SignalR;
 using Mizon.Server.Logic.Operations.Musics.Recognition;
 
@@ -52,28 +53,79 @@ public partial class MizonHub
             var lastProgress = -25;
             AcousticTrackMatch[] matches = [];
             var catalog = new Dictionary<int, AcousticRecognitionOperation.CatalogTrack>();
-            yield return new("listening", []);
-            while (await ReadFingerprintBatchAsync(input, token) is { } batch)
+            Task<IReadOnlyDictionary<int, AcousticRecognitionOperation.CatalogTrack>>? earlyRead = null;
+            var attemptedEarlyRead = false;
+            try
             {
-                if (!matcher.TryAdd(batch, token))
+                yield return new("listening", []);
+                while (await ReadFingerprintBatchAsync(input, token) is { } batch)
                 {
-                    yield return new("invalid_fingerprint", []);
-                    yield break;
+                    if (!matcher.TryAdd(batch, token))
+                    {
+                        yield return new("invalid_fingerprint", []);
+                        yield break;
+                    }
+
+                    var frame = batch.Frames[^1];
+                    var progressDue = frame - lastProgress >= 20;
+                    if (!progressDue && matches.Length != 0)
+                        continue;
+
+                    var candidates = matcher.GetConfidentMatches();
+                    if (!attemptedEarlyRead && candidates.Length == 0 && frame <= 65 &&
+                        matcher.GetCatalogLookupHint() is int fileId)
+                    {
+                        attemptedEarlyRead = true;
+                        earlyRead = operation.ResolveAsync(index, [fileId], token);
+                    }
+
+                    if (candidates.Length != 0)
+                    {
+                        await CompleteEarlyReadAsync();
+                        matches = await ResolveMatchesAsync(operation, index, matcher, candidates, catalog, token);
+                    }
+
+                    if (!progressDue && matches.Length == 0)
+                        continue;
+                    lastProgress = frame;
+                    yield return new("searching", matches);
                 }
 
-                var frame = batch.Frames[^1];
-                if (frame - lastProgress < 20)
-                    continue;
-                lastProgress = frame;
-                matches = await ResolveMatchesAsync(operation, index, matcher, catalog, token);
-                yield return new("searching", matches);
+                if (!cancellationToken.IsCancellationRequested && !Context.ConnectionAborted.IsCancellationRequested)
+                {
+                    if (!token.IsCancellationRequested)
+                    {
+                        await CompleteEarlyReadAsync();
+                        matches = await ResolveMatchesAsync(operation, index, matcher, matcher.GetConfidentMatches(), catalog, token);
+                    }
+                    yield return new(matches.Length == 0 ? "no_match" : "completed", matches);
+                }
+            }
+            finally
+            {
+                if (earlyRead is not null)
+                {
+                    await ended.CancelAsync();
+                    try { await earlyRead; }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+                    catch (DbException) { }
+                }
             }
 
-            if (!cancellationToken.IsCancellationRequested && !Context.ConnectionAborted.IsCancellationRequested)
+            async ValueTask CompleteEarlyReadAsync()
             {
-                if (!token.IsCancellationRequested)
-                    matches = await ResolveMatchesAsync(operation, index, matcher, catalog, token);
-                yield return new(matches.Length == 0 ? "no_match" : "completed", matches);
+                if (earlyRead is not { } pending)
+                    return;
+                earlyRead = null;
+                try
+                {
+                    foreach (var (fileId, track) in await pending)
+                        catalog.TryAdd(fileId, track);
+                }
+                catch (DbException)
+                {
+                    // Confirmed candidates still get the normal catalog read if the early one failed.
+                }
             }
         }
         finally
@@ -85,10 +137,9 @@ public partial class MizonHub
     }
 
     private static async ValueTask<AcousticTrackMatch[]> ResolveMatchesAsync(AcousticRecognitionOperation operation,
-        AcousticIndex.Lease index, AcousticMatcher matcher,
+        AcousticIndex.Lease index, AcousticMatcher matcher, AcousticMatch[] candidates,
         Dictionary<int, AcousticRecognitionOperation.CatalogTrack> catalog, CancellationToken token)
     {
-        var candidates = matcher.GetConfidentMatches();
         var missing = candidates.Where(candidate => !catalog.ContainsKey(candidate.FileId))
             .Select(candidate => candidate.FileId).ToArray();
         if (missing.Length != 0)
