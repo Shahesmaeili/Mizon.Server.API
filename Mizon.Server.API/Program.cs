@@ -12,6 +12,7 @@ using Mizon.Server.API.JsonSerializerContexts;
 using Mizon.Server.API.Middlewares;
 using Mizon.Server.Logic;
 using Mizon.Server.Logic.Operations.Medias;
+using Mizon.Server.Logic.Operations.Musics.Recognition;
 using System.Security.Cryptography.X509Certificates;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -28,6 +29,9 @@ builder.Services.AddMizonServer();
 builder.Services.AddMizonLogic();
 builder.Services.AddMizonResponseCaching(builder.Configuration);
 var mediaRoot = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+builder.Services.AddSingleton(_ => new AcousticIndex(builder.Configuration["AcousticRecognition:IndexDirectory"]
+    ?? Path.Combine(mediaRoot, "Fingerprints")));
+builder.Services.AddScoped<AcousticRecognitionOperation>();
 var localMediaRoots = new[]
     {
         Path.Combine(mediaRoot, "MusicHomeArtwork"),

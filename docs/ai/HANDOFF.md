@@ -1,5 +1,12 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Acoustic song recognition — 2026-12-09
+
+Authenticated duplex SignalR receives versioned spectral hashes and streams
+ranked track snapshots. The server uses an immutable local inverted index
+and rechecks new candidates against the current EF Core catalog. See the
+[indexing procedure and contract](tasks/2026-12-09-audio-recognition.md).
+
 ## Media and track read optimization — 2026-12-09
 
 Equivalent media metadata, original file, view history and stem reads share

@@ -16,6 +16,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Persons/FeaturedPersons, PersonProfile, PersonMusics | GET | 15 s | 8 s | Account + session |
 | Musics/Music | GET | 10 s | 7 s | Account + session |
 | Musics/MusicSuggestion | GET | Live | Live | Authenticated random draw per request |
+| MizonHub.RecognizeMusic | SignalR duplex | Live | Live | Per authenticated invocation. Only the read-only index is shared. |
 | Musics/MusicContributors | GET | 5 min | 2 min | Shared |
 | Musics/MusicFile | GET | 120 s | 60 s | Shared across devices. Signed links bypass caching. |
 | Musics/MusicStemMix | GET | 5 min | 2 min | Shared across devices |

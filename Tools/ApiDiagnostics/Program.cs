@@ -1,5 +1,11 @@
 using System.Text.Json;
 
+if (args is ["--music-recognition", var indexPath, var batchPath])
+{
+    await MusicRecognitionChecks.RunAsync(indexPath, batchPath);
+    return;
+}
+
 if (JsonSerializer.IsReflectionEnabledByDefault)
     throw new InvalidOperationException("Run the checks without the JSON reflection fallback.");
 
