@@ -14,15 +14,19 @@ public sealed class MusicPlaylistInsightsOperation(MizonDatabaseContext database
             .Where(item => item.MusicPlaylist!.ClientId != clientId && owners.Contains(item.MusicPlaylist.ClientId));
 
         var result = await MusicInsightTracks.Active(database, request.Content!.MusicPublicId)
-            .Select(track => new MusicPlaylistInsightsResponse(
-                memberships.Count(item => item.MusicId == track.Id),
-                memberships.Where(item => item.MusicId == track.Id)
+            .Select(track => new
+            {
+                Total = memberships.Count(item => item.MusicId == track.Id),
+                Recent = memberships.Where(item => item.MusicId == track.Id)
                     .OrderByDescending(item => item.CreateDateTime).ThenByDescending(item => item.Id)
+                    .Take(5)
                     .Select(item => new MusicPlaylistInsightItem(item.MusicPlaylist!.PublicId, item.MusicPlaylist.Title, item.CreateDateTime))
-                    .FirstOrDefault()))
+                    .ToArray()
+            })
             .FirstOrDefaultAsync(token);
 
-        return result is null ? MusicInsightTracks.NotFound<MusicPlaylistInsightsResponse>() : new() { Content = result };
+        return result is null ? MusicInsightTracks.NotFound<MusicPlaylistInsightsResponse>() :
+            new() { Content = new(result.Total, result.Recent.FirstOrDefault()) { Recent = result.Recent } };
     }
 }
 

@@ -3,7 +3,7 @@
 ## Track playlist insights — 2026-12-13
 
 The authenticated MusicPlaylistInsights read returns the count of other
-people's playlists visible to the caller and the latest track addition.
+people's playlists visible to the caller and up to five recent track additions. The latest item remains available for earlier clients.
 It shares the existing playlist detail access rule and membership invalidation.
 
 ## Timed music file structure — 2026-12-09
