@@ -33,12 +33,8 @@ public sealed class MusicPlaylistDetailsOperation(MizonDatabaseContext mizonData
         var isOwner = playlist.ClientId == clientId;
         if (!isOwner)
         {
-            var followsOwner = await mizonDatabaseContext.ClientFollows.AsNoTracking()
-                .Where(x => x.FollowerClientId == clientId)
-                .Where(x => x.FollowedClientId == playlist.ClientId)
-                .Where(x => x.FollowDateTime != null)
-                .Where(x => x.EndDateTime == null)
-                .AnyAsync(cancellationToken);
+            var followsOwner = await MusicPlaylistVisibility.FollowedOwners(mizonDatabaseContext, clientId)
+                .ContainsAsync(playlist.ClientId, cancellationToken);
             if (!followsOwner)
                 return new() { Error = new() { Code = OperationErrorCodes.Musics.MusicPlaylistNotFound } };
         }

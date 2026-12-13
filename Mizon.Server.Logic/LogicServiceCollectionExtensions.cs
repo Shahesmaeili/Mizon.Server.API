@@ -49,6 +49,7 @@ public static class LogicServiceCollectionExtensions
         services.AddApiOperation<MusicViewHistoryOperation, MusicViewTrendRequest, MusicViewHistoryResponse>();
         services.AddApiOperation<MusicCommentInsightsOperation, MusicInsightRequest, MusicCommentInsightsResponse>();
         services.AddApiOperation<MusicListeningInsightsOperation, MusicInsightRequest, MusicListeningInsightsResponse>();
+        services.AddApiOperation<MusicPlaylistInsightsOperation, MusicInsightRequest, MusicPlaylistInsightsResponse>();
         services.AddApiOperation<MusicPulseInsightsOperation, MusicInsightRequest, MusicPulseInsightsResponse>();
         services.AddApiOperation<MusicPlayOperation, MusicPlayRequest, MusicPlayResponse>();
         services.AddApiOperation<MusicReactionsOperation, MusicReactionsRequest, MusicReactionsResponse>();

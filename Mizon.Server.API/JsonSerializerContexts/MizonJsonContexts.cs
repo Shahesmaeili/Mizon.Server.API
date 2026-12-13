@@ -110,6 +110,7 @@ namespace Mizon.Server.API.JsonSerializerContexts;
 [JsonSerializable(typeof(BaseApiResponse<MusicViewHistoryResponse>))]
 [JsonSerializable(typeof(BaseApiResponse<MusicCommentInsightsResponse>))]
 [JsonSerializable(typeof(BaseApiResponse<MusicListeningInsightsResponse>))]
+[JsonSerializable(typeof(BaseApiResponse<MusicPlaylistInsightsResponse>))]
 [JsonSerializable(typeof(BaseApiResponse<MusicPulseInsightsResponse>))]
 
 [JsonSerializable(typeof(BaseApiRequest<MusicReactionsRequest>))]

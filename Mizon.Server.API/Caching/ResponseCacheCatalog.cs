@@ -32,6 +32,7 @@ public static class ResponseCacheCatalog
         ["GET /Musics/MusicViewHistory"] = Shared<MusicViewHistoryOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicViewHistory) with { VaryByDevice = false },
         ["GET /Musics/MusicCommentInsights"] = Shared<MusicCommentInsightsOperation>(20, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicComments),
         ["GET /Musics/MusicListeningInsights"] = Shared<MusicListeningInsightsOperation>(30, ResponseCacheDomain.MusicContent, ResponseCacheDomain.MusicListening),
+        ["GET /Musics/MusicPlaylistInsights"] = User<MusicPlaylistInsightsOperation>(15, ResponseCacheDomain.Playlists, ResponseCacheDomain.Relationships, ResponseCacheDomain.MusicContent) with { VaryByDevice = false },
         ["GET /Musics/MusicPulseInsights"] = Shared<MusicPulseInsightsOperation>(120, ResponseCacheDomain.MusicContent),
         ["GET /Musics/MusicContributors"] = Shared<MusicContributorOperation>(300, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Profiles),
         ["GET /Musics/MusicFile"] = Shared<MusicFileOperation>(120, ResponseCacheDomain.MusicContent) with { VaryByDevice = false },

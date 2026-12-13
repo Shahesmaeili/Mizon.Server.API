@@ -75,6 +75,7 @@ internal static class MusicViewTrendSqlChecks
                 Check(unavailable.Error is not null && unavailable.Content is null, "inactive and missing tracks are still rejected");
             }
             await CheckStemMixAsync(database, track, otherTrack, reads, token);
+            await CheckPlaylistInsightsAsync(database, artist, track, otherTrack, reads, token);
             var input = new Mizon.Server.BaseApiRequest<MusicInsightRequest> { Content = new() { MusicPublicId = track.PublicId } };
             var comments = await new MusicCommentInsightsOperation(database).HandleAsync(input, null, token);
             Check(comments.Content is { Total: 1, Replies: 0, Timed: 0 }, "comment aggregates are independent of view dates");
@@ -91,6 +92,53 @@ internal static class MusicViewTrendSqlChecks
         {
             if (ownsFixture) await database.Database.EnsureDeletedAsync();
         }
+    }
+
+    private static async Task CheckPlaylistInsightsAsync(MizonDatabaseContext database, Client viewer, Music track,
+        Music otherTrack, ReadCounter reads, CancellationToken token)
+    {
+        var followed = new Client { FirstName = "Followed", LastName = "Owner" };
+        var hidden = new Client { FirstName = "Hidden", LastName = "Owner" };
+        var status = new ClientFollowStatusType { Id = 203, Title = "Fixture relationship" };
+        var now = DateTimeOffset.UtcNow;
+        var relationship = new ClientFollow { FollowerClient = viewer, FollowedClient = followed,
+            FollowDateTime = now, ClientFollowStatusType = status };
+        database.Add(relationship);
+        MusicPlaylist Playlist(Client owner, string title, Music music)
+        {
+            var list = new MusicPlaylist { Client = owner, Title = title, MusicPlaylistMusics = [new() { Music = music }] };
+            database.Add(list);
+            return list;
+        }
+
+        // Insert the newest addition first, so ordering by row ID would fail.
+        var newest = Playlist(followed, "Latest addition", track);
+        var earlier = Playlist(followed, "Earlier addition", track);
+        Playlist(hidden, "Hidden playlist", track);
+        Playlist(viewer, "Own playlist", track);
+        Playlist(followed, "Different track", otherTrack);
+        await database.SaveChangesAsync(token);
+        await database.MusicPlaylistMusics.Where(item => item.MusicPlaylistId == newest.Id)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.CreateDateTime, now), token);
+        await database.MusicPlaylistMusics.Where(item => item.MusicPlaylistId == earlier.Id)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.CreateDateTime, now.AddMinutes(-1)), token);
+
+        var operation = new MusicPlaylistInsightsOperation(database);
+        var input = new Mizon.Server.BaseApiRequest<MusicInsightRequest> { Content = new() { MusicPublicId = track.PublicId } };
+        var metadata = new Mizon.Server.RequestMetadata { ClientId = viewer.Id };
+        var before = reads.Commands;
+        var available = await operation.HandleAsync(input, metadata, token);
+        Check(available.Content is { Total: 2, Latest: { } latest } && latest.PublicId == newest.PublicId &&
+            reads.Commands == before + 1, "playlist insights count only readable memberships and order additions by timestamp in one read");
+        var details = await new MusicPlaylistDetailsOperation(database).HandleAsync(
+            new() { Content = new() { MusicPlaylistPublicId = newest.PublicId, PageSize = 10 } }, metadata, token);
+        Check(details.Content?.PublicId == newest.PublicId, "latest destination opens with the same access rule");
+        relationship.EndDateTime = now;
+        await database.SaveChangesAsync(token);
+        Check((await operation.HandleAsync(input, metadata, token)).Content is { Total: 0, Latest: null },
+            "unfollowing hides the owner in both count and latest");
+        Check((await operation.HandleAsync(input, null, token)).Content is null, "playlist insights require a viewer");
+        Console.WriteLine("PASS SQL Server: playlist insight privacy, count, timestamp ordering, and navigable destination.");
     }
 
     private static async Task CheckStemMixAsync(MizonDatabaseContext database, Music track, Music otherTrack,
@@ -145,6 +193,23 @@ internal static class MusicViewTrendSqlChecks
         var enabled = new MediaOperation(database, new PublicPeerMediaManifestStore(Path.GetTempPath()));
         var candidate = await enabled.HandleAsync(new() { Content = new() { MediaPublicId = voice.PublicId } }, null, token);
         Check(candidate.Content is { PeerManifestLookupAllowed: true }, "valid metadata can request the live peer manifest when enabled");
+        var video = new MusicVideo { Music = track, Media = File("fixture.mp4"), CoverMedia = File("fixture.jpg"), IsActive = true };
+        database.Add(video);
+        await database.SaveChangesAsync(token);
+        var details = new MusicOperation(database);
+        Mizon.Server.BaseApiRequest<MusicRequest> VideoRequest(Music music) => new() { Content = new() { MusicPublicId = music.PublicId } };
+        var client = new Mizon.Server.RequestMetadata { ClientId = -1 };
+        Check((await details.HandleAsync(VideoRequest(track), client, token)).Content?.MusicVideo is { } linked &&
+            linked.PublicId == video.PublicId && linked.MediaPublicId == video.Media!.PublicId &&
+            linked.CoverMediaPublicId == video.CoverMedia!.PublicId,
+            "track details carry the active video and its own cover");
+        Check((await details.HandleAsync(VideoRequest(otherTrack), client, token)).Content is { MusicVideo: null },
+            "unrelated tracks never expose the cover");
+        video.IsActive = false;
+        await database.SaveChangesAsync(token);
+        Check((await details.HandleAsync(VideoRequest(track), client, token)).Content is { MusicVideo: null },
+            "inactive video and cover stay hidden");
+        Console.WriteLine("PASS SQL Server: active music-video linking and associated cover.");
         Console.WriteLine("PASS SQL Server: view history 2 -> 1 command, stem mix 3 -> 1 command, empty tracks and peer hint.");
     }
 

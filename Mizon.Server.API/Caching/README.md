@@ -35,6 +35,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicViewTrend | GET | 30 s | 15 s | Shared aggregate, normalized track and period |
 | Musics/MusicViewHistory | GET | 30 s | 15 s | Shared across devices. Varies by track and period, invalidated by views. |
 | Musics/MusicCommentInsights | GET | 20 s | 10 s | Shared all-time comments, replies and timestamp counts |
+| Musics/MusicPlaylistInsights | GET | 15 s | 8 s | Per account/session. Playlist membership and relationship changes invalidate the widget. |
 | Musics/MusicListeningInsights | GET | 30 s | 15 s | Shared all-time plays and listener counts, invalidated by plays |
 | Musics/MusicPulseInsights | GET | 120 s | 60 s | Empty aggregate until an opt-in data source exists, vary by track |
 | Stories/Stories, MusicStories | GET | 30 s | 15 s | Account + session, capped by earliest story expiry |

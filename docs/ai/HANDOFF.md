@@ -1,5 +1,11 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Track playlist insights — 2026-12-13
+
+The authenticated MusicPlaylistInsights read returns the count of other
+people's playlists visible to the caller and the latest track addition.
+It shares the existing playlist detail access rule and membership invalidation.
+
 ## Timed music file structure — 2026-12-09
 
 GET /Musics/MusicFileStructures serves authenticated, ordered waveform tags
