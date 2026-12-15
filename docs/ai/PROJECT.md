@@ -20,6 +20,18 @@ until its provider, query and framework paths are separately validated. See
 [Mizon.Server.API/PERFORMANCE.md](../../Mizon.Server.API/PERFORMANCE.md) and
 [Logic performance](../../Mizon.Server.Logic/PERFORMANCE.md).
 
+
+### Slow-response testing
+
+For a temporary local simulation, set `DevelopmentResponseDelay:Enabled` to
+`true` in the ignored `Mizon.Server.API/appsettings.Development.json` and start
+the Development profile. Each matched HTTP endpoint waits a random 4–10 seconds
+before processing, including requests that later hit the output cache. Client
+cancellation ends the wait. The setting is off by default. Set it back to
+`false` and restart to remove the delay. Streaming and SignalR messages after
+the HTTP connection opens keep their usual timing.
+
+
 ## Mandatory endpoint review
 
 Every API endpoint must follow the [required API review](API.md), including

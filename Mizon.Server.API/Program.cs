@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -172,6 +172,18 @@ if (builder.Configuration.GetValue("AssetInitialization:Enabled", true) && File.
 
 // استفاده از CORS قبل از Authentication
 app.UseMiddleware<RequestDiagnosticsMiddleware>();
+
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("DevelopmentResponseDelay:Enabled"))
+{
+    // Delay before authentication and output caching so cached endpoint responses are slowed too.
+    app.Use(next => async context =>
+    {
+        if (context.GetEndpoint() is not null)
+            await Task.Delay(Random.Shared.Next(4_000, 10_001), context.RequestAborted);
+        await next(context);
+    });
+}
+
 app.UseCors("SignalRCors");
 app.UseMizonRequestLocalization();
 
