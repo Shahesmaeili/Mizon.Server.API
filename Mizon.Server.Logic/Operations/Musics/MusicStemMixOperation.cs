@@ -13,6 +13,7 @@ public sealed class MusicStemMixOperation(MizonDatabaseContext database)
             .Select(item => new
             {
                 Mix = item.MusicFiles
+                    .Where(file => !database.MusicVoiceVariants.Any(variant => variant.MusicFileId == file.Id))
                     .Where(file => file.MusicFileStems.Any(stem => stem.MusicFileStemType!.Title == "Vocals")
                         && file.MusicFileStems.Any(stem => stem.MusicFileStemType!.Title == "Instrumental"))
                     .OrderBy(file => file.Id)

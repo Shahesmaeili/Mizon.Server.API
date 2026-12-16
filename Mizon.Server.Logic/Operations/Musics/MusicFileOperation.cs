@@ -1,4 +1,4 @@
-﻿namespace Mizon.Server.Logic.Operations.Musics;
+namespace Mizon.Server.Logic.Operations.Musics;
 
 public sealed class MusicFileOperation(MizonDatabaseContext mizonDatabaseContext)
     : IApiOperation<MusicFileRequest, MusicFileResponse>
@@ -29,6 +29,8 @@ public sealed class MusicFileOperation(MizonDatabaseContext mizonDatabaseContext
         var musicFile = await mizonDatabaseContext.MusicFiles
            .AsNoTracking()
            .Where(m => m.MusicId == music.Id)
+           .Where(file => !mizonDatabaseContext.MusicVoiceVariants.Any(variant => variant.MusicFileId == file.Id))
+           .OrderBy(file => file.Id)
            .Select(m => new MusicFileResponse
            {
                MusicFilePublicId = m.PublicId,

@@ -1,5 +1,10 @@
 # Server handoff — .NET 11 upgrade, 2026-11-10
 
+## Track voice renditions — 2026-12-16
+
+See the [voice rendition handoff](tasks/2026-12-16-track-voice-renditions.md).
+
+
 ## Track playlist insights — 2026-12-13
 
 The authenticated MusicPlaylistInsights read returns the count of other

@@ -11,6 +11,7 @@ internal sealed class MusicInsights : IEndpoint
         group.MapGet("MusicCommentInsights", TrackSummary<MusicCommentInsightsOperation, MusicCommentInsightsResponse>);
         group.MapGet("MusicListeningInsights", TrackSummary<MusicListeningInsightsOperation, MusicListeningInsightsResponse>);
         group.MapGet("MusicPlaylistInsights", TrackSummary<MusicPlaylistInsightsOperation, MusicPlaylistInsightsResponse>);
+        group.MapGet("MusicVoiceVariants", TrackSummary<MusicVoiceVariantsOperation, MusicVoiceVariantsResponse>);
         group.MapGet("MusicPulseInsights", TrackSummary<MusicPulseInsightsOperation, MusicPulseInsightsResponse>);
     }
 

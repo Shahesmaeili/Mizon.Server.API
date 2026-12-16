@@ -37,6 +37,7 @@ public static class ResponseCacheCatalog
         ["GET /Musics/MusicContributors"] = Shared<MusicContributorOperation>(300, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Profiles),
         ["GET /Musics/MusicFile"] = Shared<MusicFileOperation>(120, ResponseCacheDomain.MusicContent) with { VaryByDevice = false },
         ["GET /Musics/MusicStemMix"] = Shared<MusicStemMixOperation>(300, ResponseCacheDomain.MusicContent) with { VaryByDevice = false },
+        ["GET /Musics/MusicVoiceVariants"] = User<MusicVoiceVariantsOperation>(15, ResponseCacheDomain.MusicContent) with { VaryByDevice = false },
         ["GET /Musics/MusicFileWaveform"] = Shared<MusicFileWaveformOperation>(3600, ResponseCacheDomain.MusicContent),
         ["GET /Musics/MusicFileStructures"] = Shared<MusicFileStructuresOperation>(300, ResponseCacheDomain.MusicContent) with { VaryByDevice = false },
         ["GET /Musics/MusicLyric"] = Shared<MusicLyricOperation>(3600, ResponseCacheDomain.MusicContent),

@@ -187,6 +187,69 @@ internal static class MusicViewTrendSqlChecks
         var missing = await operation.HandleAsync(new() { Content = new() { MusicPublicId = Guid.NewGuid() } }, null, token);
         Check(missing.Error is not null && missing.Content is null, "an unknown track retains the not-found business error");
 
+        var sourceArtist = new Person { FirstName = "Original", LastName = "Singer" };
+        var alternateArtist = new Person { FirstName = "Alternate", LastName = "Singer" };
+        var ready = await database.MusicVoiceVariantStatusTypes.SingleAsync(type => type.Title == "Ready", token);
+        var processing = await database.MusicVoiceVariantStatusTypes.SingleAsync(type => type.Title == "Processing", token);
+        var model = new PersonVoiceModel { Person = alternateArtist, Name = "Alternate voice" };
+        var convertedVoice = File("converted-vocals.flac");
+        var convertedMix = File("converted-mix.flac");
+        database.Add(new MusicContributor { Music = track, Person = sourceArtist, MusicContributorTypeId = 1 });
+        database.AddRange(new MusicVoiceVariant
+        {
+            Music = track, PersonVoiceModelVersion = new() { PersonVoiceModel = model, Version = 1 },
+            MusicVoiceVariantStatusType = ready,
+            SourceVocalMusicFileStem = complete.MusicFileStems[0],
+            SourceInstrumentalMusicFileStem = complete.MusicFileStems[1],
+            MusicFile = new()
+            {
+                Music = track, Media = convertedMix, Duration = complete.Duration, MusicFileStems =
+                [
+                    new() { MusicFileStemType = vocals, Media = convertedVoice },
+                    new() { MusicFileStemType = instrumental, Media = music }
+                ]
+            }
+        },
+        new MusicVoiceVariant
+        {
+            Music = track,
+            PersonVoiceModelVersion = new() { PersonVoiceModel = model, Version = 2 },
+            MusicVoiceVariantStatusType = processing,
+            SourceVocalMusicFileStem = complete.MusicFileStems[0],
+            SourceInstrumentalMusicFileStem = complete.MusicFileStems[1]
+        },
+        new MusicVoiceVariant
+        {
+            Music = track,
+            PersonVoiceModelVersion = new()
+            {
+                PersonVoiceModel = new() { Person = sourceArtist, Name = "Original voice" },
+                Version = 1
+            },
+            MusicVoiceVariantStatusType = ready,
+            SourceVocalMusicFileStem = complete.MusicFileStems[0],
+            SourceInstrumentalMusicFileStem = complete.MusicFileStems[1],
+            MusicFile = new()
+            {
+                Music = track, Media = File("original-voice-mix.flac"), Duration = complete.Duration,
+                MusicFileStems =
+                [
+                    new() { MusicFileStemType = vocals, Media = File("original-voice-vocals.flac") },
+                    new() { MusicFileStemType = instrumental, Media = music }
+                ]
+            }
+        });
+        await database.SaveChangesAsync(token);
+        var variants = new MusicVoiceVariantsOperation(database);
+        var variantRequest = new Mizon.Server.BaseApiRequest<MusicInsightRequest> { Content = new() { MusicPublicId = track.PublicId } };
+        var sound = await variants.HandleAsync(variantRequest, null, token);
+        Check(sound.Content?.Items is [var selectable] && selectable.PersonPublicId == alternateArtist.PublicId
+            && selectable.MixMediaPublicId == convertedMix.PublicId && selectable.VocalsMediaPublicId == convertedVoice.PublicId
+            && selectable.InstrumentalMediaPublicId == music.PublicId,
+            "voice choices exclude the original singer and pending jobs, and reuse the canonical instrumental");
+        var unchangedMix = await operation.HandleAsync(new() { Content = new() { MusicPublicId = track.PublicId } }, null, token);
+        Check(unchangedMix.Content?.MusicFilePublicId == complete.PublicId, "alternate playback preserves canonical stems");
+
         var media = new MediaOperation(database, new PublicPeerMediaManifestStore(null));
         var metadata = await media.HandleAsync(new() { Content = new() { MediaPublicId = voice.PublicId } }, null, token);
         Check(metadata.Content is { PeerManifestLookupAllowed: false }, "disabled peer publishing is stated by media metadata");
