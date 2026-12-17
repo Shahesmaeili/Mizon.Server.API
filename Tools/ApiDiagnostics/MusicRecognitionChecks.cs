@@ -27,7 +27,7 @@ internal static class MusicRecognitionChecks
         TypeInfoResolver = MizonJsonContexts.Default,
     };
 
-    internal static async Task RunAsync(string indexPath, string batchPath)
+    internal static async Task RunAsync(string indexPath, string batchPath, Guid? melodyTrack = null)
     {
         var connection = Environment.GetEnvironmentVariable("MIZON_FINGERPRINT_CONNECTION")
             ?? throw new InvalidOperationException("Set MIZON_FINGERPRINT_CONNECTION for the read-only catalog test.");
@@ -52,6 +52,7 @@ internal static class MusicRecognitionChecks
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton(_ => new AcousticIndex(indexPath));
         builder.Services.AddScoped<AcousticRecognitionOperation>();
+        builder.Services.AddScoped<MelodyRecognitionOperation>();
         builder.Services.AddSignalR(options => options.AddFilter<ActiveSessionHubFilter>())
             .AddJsonProtocol(options => options.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, MizonJsonContexts.Default));
         await using var app = builder.Build();
@@ -72,6 +73,12 @@ internal static class MusicRecognitionChecks
         await SendAsync(socket, """{"protocol":"json","version":1}""", token);
         using var handshake = await reader.ReadAsync(token);
         Require(!handshake.RootElement.TryGetProperty("error", out _), "the transport negotiated JSON");
+
+        if (melodyTrack is { } expected)
+        {
+            await RunMelodyAsync(expected);
+            return;
+        }
 
         await BeginAsync(socket, "version", 0, token);
         Require((await reader.ReadItemAsync("version", token)).Status == "unsupported_version", "invalid version");
@@ -106,6 +113,61 @@ internal static class MusicRecognitionChecks
         await BeginAsync(socket, "revoked", 1, token);
         await reader.ExpectRevocationAsync("revoked", token);
         Console.WriteLine("PASS denied anonymous connection, rejected version and payload, no match, concurrent guard, cancellation cleanup and revoked authorization.");
+
+        async Task RunMelodyAsync(Guid expected)
+        {
+            await BeginMelodyAsync("unsupported", 0);
+            Require((await reader.ReadItemAsync("unsupported", token)).Status == "unsupported_version", "melody version checked");
+            await reader.DrainCompletionAsync("unsupported", token);
+            await BeginMelodyAsync("invalidMelody");
+            Require((await reader.ReadItemAsync("invalidMelody", token)).Status == "listening", "melody accepts streamed input");
+            await SendMelodyBatchAsync("invalidMelody", new(1, [6900]));
+            Require((await reader.ReadItemAsync("invalidMelody", token)).Status == "invalid_fingerprint", "melody rejects out-of-order input");
+            await reader.DrainCompletionAsync("invalidMelody", token);
+            await BeginMelodyAsync("cancelMelody");
+            Require((await reader.ReadItemAsync("cancelMelody", token)).Status == "listening", "rejection releases the active slot");
+            await BeginAsync(socket, "concurrent", 1, token);
+            Require((await reader.ReadItemAsync("concurrent", token)).Status == "busy", "one slot shared by both modes");
+            await reader.DrainCompletionAsync("concurrent", token);
+            await SendAsync(socket, """{"type":5,"invocationId":"cancelMelody"}""", token);
+            await reader.DrainCompletionAsync("cancelMelody", token);
+
+            await BeginMelodyAsync("melody");
+            Require((await reader.ReadItemAsync("melody", token)).Status == "listening", "melody can restart after cancellation");
+            var lines = await File.ReadAllLinesAsync(batchPath, token);
+            int expectedPosition = int.Parse(lines[0], System.Globalization.CultureInfo.InvariantCulture);
+            int[] pitches = lines[1].Split(',').Select(value => int.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            int sequence = 0;
+            foreach (int[] batch in pitches.Chunk(20))
+                await SendMelodyBatchAsync("melody", new(sequence++, batch));
+
+            var preliminary = await reader.ReadItemAsync("melody", token);
+            Require(preliminary.Status == "searching", "server publishes while the upload is still open");
+            await SendAsync(socket, """{"type":3,"invocationId":"upload-melody"}""", token);
+            AcousticRecognitionResult final;
+            do { final = await reader.ReadItemAsync("melody", token); }
+            while (final.Status == "searching");
+            Require(final.Status == "completed" && final.Matches.Length > 0 && final.Matches[0].MusicPublicId == expected,
+                "correct recording ranked first by the live hub");
+            Require(Math.Abs(final.Matches[0].PositionMilliseconds - expectedPosition) <= 500, "matched position is within 500 ms");
+            await reader.DrainCompletionAsync("melody", token);
+            await BeginMelodyAsync("silence");
+            Require((await reader.ReadItemAsync("silence", token)).Status == "listening", "another stream can open after completion");
+            await SendMelodyBatchAsync("silence", new(0, new int[40]));
+            await SendAsync(socket, """{"type":3,"invocationId":"upload-silence"}""", token);
+            Require((await reader.ReadItemAsync("silence", token)).Status == "no_match", "silence cannot create matches");
+            await reader.DrainCompletionAsync("silence", token);
+            Console.WriteLine($"PASS melody streaming, validation, shared concurrency, cancellation and ranking: {final.Matches[0].Title} at {final.Matches[0].PositionMilliseconds} ms.");
+
+            Task BeginMelodyAsync(string id, int version = 1) =>
+                SendAsync(socket, $$"""{"type":4,"invocationId":"{{id}}","target":"RecognizeMelody","arguments":[{{version}}],"streamIds":["upload-{{id}}"]}""", token);
+
+            Task SendMelodyBatchAsync(string id, MelodyPitchBatch batch)
+            {
+                var payload = JsonSerializer.Serialize(batch, WireOptions);
+                return SendAsync(socket, $$"""{"type":2,"invocationId":"upload-{{id}}","item":{{payload}}}""", token);
+            }
+        }
 
         async Task MeasureAsync(string id)
         {

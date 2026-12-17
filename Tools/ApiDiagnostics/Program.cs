@@ -1,5 +1,11 @@
 using System.Text.Json;
 
+if (args is ["--melody-recognition", var melodyFixture, var trackId] && Guid.TryParse(trackId, out var track))
+{
+    await MusicRecognitionChecks.RunAsync(Path.GetTempPath(), melodyFixture, track);
+    return;
+}
+
 if (args is ["--music-recognition", var indexPath, var batchPath])
 {
     await MusicRecognitionChecks.RunAsync(indexPath, batchPath);

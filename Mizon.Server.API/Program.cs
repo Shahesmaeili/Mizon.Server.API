@@ -32,6 +32,7 @@ var mediaRoot = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 builder.Services.AddSingleton(_ => new AcousticIndex(builder.Configuration["AcousticRecognition:IndexDirectory"]
     ?? Path.Combine(mediaRoot, "Fingerprints")));
 builder.Services.AddScoped<AcousticRecognitionOperation>();
+builder.Services.AddScoped<MelodyRecognitionOperation>();
 var localMediaRoots = new[]
     {
         Path.Combine(mediaRoot, "MusicHomeArtwork"),

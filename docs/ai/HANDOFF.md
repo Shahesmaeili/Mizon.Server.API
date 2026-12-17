@@ -268,3 +268,9 @@ Track details return an optional active MusicVideo summary with video and cover 
 The Paricheh recording of Safar has a source-hash-guarded structure seed.
 The existing MusicFileStructures API serves the annotations for the original
 file. The offline seed command is dry-run by default.
+
+## Humming search - 2026-12-17
+
+The Windows microphone now has a humming mode using the additive
+`RecognizeMelody` duplex SignalR method. Deploy the three melody index
+tables first. See the [contract and validation](tasks/2026-12-17-humming-search.md).

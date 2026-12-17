@@ -5,6 +5,12 @@ using Mizon.API.AudioFingerprinting;
 using Mizon.Database;
 using Mizon.Server.Logic.Operations.Musics.Recognition;
 
+if (args is ["--melody", ..])
+{
+    using var cancellation = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancellation.Cancel(); };
+    return await MelodyIndexCommand.RunAsync(args, LocalMusicPath, cancellation.Token);
+}
 if (args is ["--verify", var reference, var second, var output])
 {
     await RecognitionChecks.RunAsync(reference, second, output);

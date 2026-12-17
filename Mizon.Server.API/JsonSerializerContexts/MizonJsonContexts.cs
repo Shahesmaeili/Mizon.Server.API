@@ -44,6 +44,7 @@ namespace Mizon.Server.API.JsonSerializerContexts;
 [JsonSerializable(typeof(DateTimeOffset))]
 [JsonSerializable(typeof(TimeSpan))]
 [JsonSerializable(typeof(GlobalSearchItemResponse))]
+[JsonSerializable(typeof(Mizon.Server.API.Hubs.MelodyPitchBatch))]
 [JsonSerializable(typeof(Mizon.Server.Logic.Operations.Musics.Recognition.AcousticFingerprintBatch))]
 [JsonSerializable(typeof(Mizon.Server.Logic.Operations.Musics.Recognition.AcousticRecognitionResult))]
 [JsonSerializable(typeof(MusicListenerPresenceResponse))]

@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Mizon.Server.Logic/Mizon.Server.Logic.csproj" />
+    <Compile Include="$(MizonSdkRoot)/Mizon.API/AudioFingerprinting/MelodyPitchExtractor.cs"
+             Link="MelodyPitchExtractor.cs" />
     <Compile Include="$(MizonSdkRoot)/Mizon.API/AudioFingerprinting/AudioFingerprintExtractor.cs"
              Link="AudioFingerprintExtractor.cs" />
   </ItemGroup>
