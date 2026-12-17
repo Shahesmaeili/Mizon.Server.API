@@ -10,8 +10,8 @@ using System.Security.Cryptography;
 const string connectionString = "Server=localhost;Database=Mizon;Trusted_Connection=True;TrustServerCertificate=True";
 const int waveformFrameDurationInMilliseconds = 50;
 
-if (args is ["--seed-arezoomeh-structure", ..])
-    return await ArezoomehStructureSeedCommand.RunAsync(args, connectionString);
+if (args is ["--seed-arezoomeh-structure" or "--seed-safar-structure", ..])
+    return await MusicFileStructureSeedCommand.RunAsync(args, connectionString);
 
 var options = AnalysisOptions.Parse(args);
 if (options is null)

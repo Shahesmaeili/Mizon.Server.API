@@ -262,3 +262,9 @@ endpoint or startup seed. Exact scope, readback/idempotency and preservation res
 No schema/UI changes or Windows automation were required.
 
 Track details return an optional active MusicVideo summary with video and cover media IDs via GET /Musics/Music. Deploy the AddTrackMusicVideos migration before this server version. Release build and isolated API diagnostics passed without database writes.
+
+## Safar structure — 2026-12-17
+
+The Paricheh recording of Safar has a source-hash-guarded structure seed.
+The existing MusicFileStructures API serves the annotations for the original
+file. The offline seed command is dry-run by default.
