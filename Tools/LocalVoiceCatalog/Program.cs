@@ -6,6 +6,8 @@ using Mizon.Server.Logic.Operations.Musics;
 if (args.Length < 4 || args[0] != "--local-development")
 {
     Console.Error.WriteLine("""
+        LocalVoiceCatalog --local-development artist <name> <latin-name>
+        LocalVoiceCatalog --local-development external-model <person-id> <name> <version> <weights> <index-or-dash>
         LocalVoiceCatalog --local-development source <track-id> <audio> <seconds> [<vocals> <instrumental>]
         LocalVoiceCatalog --local-development model <person-id> <name> <version> <weights> <index-or-dash> <vocal-stem-id>...
         LocalVoiceCatalog --local-development variant <track-id> <version-id> <source-file-id> <mix> <vocals> <seconds>
@@ -30,6 +32,10 @@ if (args[1] == "claim" && args.Length == 5)
 
 var publicId = args[1] switch
 {
+    "artist" when args.Length == 4 => await operations.RegisterArtistAsync(args[2], args[3], token),
+    "external-model" when args.Length == 7 =>
+        await operations.RegisterExternalModelAsync(Guid.Parse(args[2]), args[3], int.Parse(args[4], CultureInfo.InvariantCulture),
+            args[5], args[6] == "-" ? null : args[6], token),
     "fail" when args.Length == 4 && args[3] == "worker_failed" => await operations.FailVariantAsync(Guid.Parse(args[2]), token),
     "source" when args.Length is 5 or 7 =>
         await operations.AttachSourceAsync(Guid.Parse(args[2]), args[3], ParseDuration(args[4]),

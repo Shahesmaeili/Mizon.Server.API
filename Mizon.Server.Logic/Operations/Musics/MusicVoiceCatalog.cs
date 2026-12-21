@@ -97,11 +97,41 @@ public sealed class MusicVoiceCatalog(MizonDatabaseContext database)
     }
 
 
-    public async Task<Guid> RegisterModelAsync(Guid personId, string name, int version, string modelPath, string? indexPath,
+    public async Task<Guid> RegisterArtistAsync(string name, string latinName, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 64 ||
+            string.IsNullOrWhiteSpace(latinName) || latinName.Length > 64)
+            throw new ArgumentException("Supply valid artist names.");
+
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var person = await database.Persons.SingleOrDefaultAsync(item =>
+            item.FirstName == name || item.FirstName == latinName || item.LastName == name || item.LastName == latinName, token);
+        if (person is null)
+        {
+            person = new Person { FirstName = name, LastName = string.Empty };
+            database.Persons.Add(person);
+            await database.SaveChangesAsync(token);
+        }
+        await transaction.CommitAsync(token);
+        return person.PublicId;
+    }
+
+    public Task<Guid> RegisterExternalModelAsync(Guid personId, string name, int version,
+        string modelPath, string? indexPath, CancellationToken token) =>
+        RegisterModelCoreAsync(personId, name, version, modelPath, indexPath, [], token);
+
+    public Task<Guid> RegisterModelAsync(Guid personId, string name, int version, string modelPath, string? indexPath,
+        IReadOnlyList<Guid> vocalStemIds, CancellationToken token)
+    {
+        if (vocalStemIds.Count == 0) throw new ArgumentException("Supply distinct whole-vocal inputs.");
+        return RegisterModelCoreAsync(personId, name, version, modelPath, indexPath, vocalStemIds, token);
+    }
+
+    private async Task<Guid> RegisterModelCoreAsync(Guid personId, string name, int version, string modelPath, string? indexPath,
         IReadOnlyList<Guid> vocalStemIds, CancellationToken token)
     {
         if (personId == Guid.Empty || string.IsNullOrWhiteSpace(name) || name.Length > 100 || version < 1 ||
-            vocalStemIds.Count == 0 || vocalStemIds.Distinct().Count() != vocalStemIds.Count)
+            vocalStemIds.Distinct().Count() != vocalStemIds.Count)
             throw new ArgumentException("Supply a person, a positive model version and distinct whole-vocal inputs.");
         var modelMedia = await CreateMediaAsync(modelPath, token);
         var indexMedia = indexPath is null ? null : await CreateMediaAsync(indexPath, token);
