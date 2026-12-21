@@ -49,7 +49,8 @@ public sealed class MusicVoiceVariantsOperation(MizonDatabaseContext database)
         return new()
         {
             Content = new(track.Items.Select(item => new MusicVoiceVariantItem(item.PublicId, item.VersionPublicId,
-                item.PersonPublicId, item.Name, item.Mix, item.Vocals!.Value, item.Instrumental!.Value)).ToArray())
+                item.PersonPublicId, item.Name, item.Mix == item.Vocals ? Guid.Empty : item.Mix,
+                item.Vocals!.Value, item.Instrumental!.Value)).ToArray())
         };
     }
 }

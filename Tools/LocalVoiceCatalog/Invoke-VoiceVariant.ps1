@@ -27,7 +27,6 @@ if ($state -ne 'Claimed') { throw 'Unexpected conversion claim state.' }
 $published = $false
 try {
     $directory = New-Item -ItemType Directory -Force (Join-Path $OutputDirectory $publicId)
-    $mix = Join-Path $directory.FullName 'mix.flac'
     $converted = Join-Path $directory.FullName 'vocals.flac'
     $raw = Join-Path $directory.FullName 'conversion.wav'
 
@@ -52,14 +51,12 @@ try {
     }
     & ffmpeg -v error -y -i $raw -af "aresample=44100,apad,atrim=duration=$duration" -ac 2 -c:a flac $converted
     if ($LASTEXITCODE -ne 0) { throw 'Could not encode the aligned vocal.' }
-    & ffmpeg -v error -y -i $Instrumental -i $converted -filter_complex 'amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=0:latency=1' -c:a flac $mix
-    if ($LASTEXITCODE -ne 0) { throw 'Could not encode the shared mix.' }
-    $mixDuration = & ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 $mix
-    if ($LASTEXITCODE -ne 0 -or [Math]::Abs([double]::Parse($mixDuration, [Globalization.CultureInfo]::InvariantCulture) - $target) -gt 0.02) {
-        throw 'The final mix duration does not match the source.'
+    $convertedDuration = & ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 $converted
+    if ($LASTEXITCODE -ne 0 -or [Math]::Abs([double]::Parse($convertedDuration, [Globalization.CultureInfo]::InvariantCulture) - $target) -gt 0.02) {
+        throw 'The aligned vocal duration does not match the source.'
     }
-    & dotnet $CatalogTool --local-development variant $MusicId $ModelVersionId $MusicFileId $mix $converted $mixDuration
-    if ($LASTEXITCODE -ne 0) { throw 'Could not publish the verified mix.' }
+    & dotnet $CatalogTool --local-development variant $MusicId $ModelVersionId $MusicFileId $converted $convertedDuration
+    if ($LASTEXITCODE -ne 0) { throw 'Could not publish the verified vocal.' }
     $published = $true
     Remove-Item -LiteralPath $raw -ErrorAction SilentlyContinue
 }

@@ -10,7 +10,7 @@ if (args.Length < 4 || args[0] != "--local-development")
         LocalVoiceCatalog --local-development external-model <person-id> <name> <version> <weights> <index-or-dash>
         LocalVoiceCatalog --local-development source <track-id> <audio> <seconds> [<vocals> <instrumental>]
         LocalVoiceCatalog --local-development model <person-id> <name> <version> <weights> <index-or-dash> <vocal-stem-id>...
-        LocalVoiceCatalog --local-development variant <track-id> <version-id> <source-file-id> <mix> <vocals> <seconds>
+        LocalVoiceCatalog --local-development variant <track-id> <version-id> <source-file-id> <vocals> <seconds>
         """);
     return 2;
 }
@@ -46,9 +46,9 @@ var publicId = args[1] switch
     "model" when args.Length >= 8 =>
         await operations.RegisterModelAsync(Guid.Parse(args[2]), args[3], int.Parse(args[4], CultureInfo.InvariantCulture),
             args[5], args[6] == "-" ? null : args[6], args[7..].Select(Guid.Parse).ToArray(), token),
-    "variant" when args.Length == 8 =>
-        await operations.PublishVariantAsync(Guid.Parse(args[2]), Guid.Parse(args[3]), Guid.Parse(args[4]), args[5], args[6],
-            ParseDuration(args[7]), token),
+    "variant" when args.Length == 7 =>
+        await operations.PublishVariantAsync(Guid.Parse(args[2]), Guid.Parse(args[3]), Guid.Parse(args[4]), args[5],
+            ParseDuration(args[6]), token),
     _ => throw new ArgumentException("The command has an invalid number of arguments.")
 };
 Console.WriteLine(publicId);

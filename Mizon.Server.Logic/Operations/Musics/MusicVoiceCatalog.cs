@@ -227,19 +227,16 @@ public sealed class MusicVoiceCatalog(MizonDatabaseContext database)
 
 
     public async Task<Guid> PublishVariantAsync(Guid musicId, Guid versionId, Guid sourceFileId,
-        string mixPath, string vocalsPath, TimeSpan duration, CancellationToken token)
+        string vocalsPath, TimeSpan duration, CancellationToken token)
     {
         if (duration <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(duration));
-        var mix = await CreateMediaAsync(mixPath, token);
         var vocals = await CreateMediaAsync(vocalsPath, token);
-        if (mix.FileHash == vocals.FileHash)
-            throw new InvalidDataException("Mix and converted vocals are identical.");
 
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         var source = await database.MusicFiles.Include(file => file.MusicFileStems).ThenInclude(stem => stem.MusicFileStemType)
             .SingleAsync(file => file.PublicId == sourceFileId && file.Music!.PublicId == musicId && file.Music.IsActive, token);
         if ((source.Duration - duration).Duration() > TimeSpan.FromMilliseconds(20))
-            throw new InvalidDataException("The converted mix must match the source timeline.");
+            throw new InvalidDataException("The converted vocal must match the source timeline.");
         var version = await database.PersonVoiceModelVersions.Include(item => item.PersonVoiceModel)
             .SingleAsync(item => item.PublicId == versionId && item.ModelMediaId != null, token);
         var singerId = version.PersonVoiceModel!.PersonId;
@@ -258,7 +255,7 @@ public sealed class MusicVoiceCatalog(MizonDatabaseContext database)
         var originalInstrumental = source.MusicFileStems.Single(stem => stem.MusicFileStemType!.Title == "Instrumental");
         var output = new MusicFile
         {
-            MusicId = source.MusicId, Duration = source.Duration, Media = mix,
+            MusicId = source.MusicId, Duration = source.Duration, Media = vocals,
             MusicFileStems =
             [
                 new() { MusicFileStemTypeId = originalVocals.MusicFileStemTypeId, Media = vocals },
