@@ -131,6 +131,8 @@ namespace Mizon.Server.API.JsonSerializerContexts;
 [JsonSerializable(typeof(BaseApiRequest<MusicGenreTypesRequest>))]
 [JsonSerializable(typeof(BaseApiResponse<MusicGenreTypesResponse>))]
 
+[JsonSerializable(typeof(BaseApiRequest<MusicAlbumDetailsRequest>))]
+[JsonSerializable(typeof(BaseApiResponse<MusicAlbumDetailsResponse>))]
 [JsonSerializable(typeof(BaseApiRequest<MusicAlbumMusicsRequest>))]
 [JsonSerializable(typeof(BaseApiResponse<MusicTabMusicsResponse>))]
 [JsonSerializable(typeof(BaseApiRequest<MusicContributorMusicsRequest>))]

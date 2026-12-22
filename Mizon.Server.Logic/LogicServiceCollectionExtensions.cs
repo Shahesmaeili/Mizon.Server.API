@@ -56,6 +56,7 @@ public static class LogicServiceCollectionExtensions
         services.AddApiOperation<MusicReactionsOperation, MusicReactionsRequest, MusicReactionsResponse>();
         services.AddApiOperation<MusicReactionTypesOperation, MusicReactionTypesRequest, MusicReactionTypesResponse>();
         services.AddApiOperation<MusicGenreTypesOperation, MusicGenreTypesRequest, MusicGenreTypesResponse>();
+        services.AddApiOperation<MusicAlbumDetailsOperation, MusicAlbumDetailsRequest, MusicAlbumDetailsResponse>();
         services.AddApiOperation<MusicAlbumMusicsOperation, MusicAlbumMusicsRequest, MusicTabMusicsResponse>();
         services.AddApiOperation<MusicContributorMusicsOperation, MusicContributorMusicsRequest, MusicTabMusicsResponse>();
         services.AddApiOperation<MusicCommentsOperation, MusicCommentsRequest, MusicCommentsResponse>();

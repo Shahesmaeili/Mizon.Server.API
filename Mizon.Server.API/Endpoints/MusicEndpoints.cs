@@ -1,4 +1,4 @@
-﻿using Mizon.Server.API.Endpoints.Musics;
+using Mizon.Server.API.Endpoints.Musics;
 
 namespace Mizon.Server.API.Endpoints;
 
@@ -23,6 +23,7 @@ internal sealed class MusicEndpoints
         new MusicReactions().Map(app);
         new MusicReactionTypes().Map(app);
         new MusicGenreTypes().Map(app);
+        new MusicAlbumDetails().Map(app);
         new MusicAlbumMusics().Map(app);
         new MusicContributorMusics().Map(app);
         new MusicComments().Map(app);

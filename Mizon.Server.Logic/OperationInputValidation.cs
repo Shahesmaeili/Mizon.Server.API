@@ -33,6 +33,8 @@ public static class OperationInputValidation
 
         MusicRequest request => RequiredMusic(request.MusicPublicId),
         MusicSuggestionRequest request => OptionalId(request.ExcludeMusicPublicId, OperationErrorCodes.InvalidInput),
+        MusicAlbumDetailsRequest request => request.Page is < 0 or > 10000
+            ? Error(OperationErrorCodes.InvalidInput) : RequiredMusic(request.AlbumPublicId),
         MusicAlbumMusicsRequest request => RequiredMusic(request.MusicPublicId),
         MusicContributorMusicsRequest request => RequiredMusic(request.MusicPublicId),
         MusicContributorRequest request => RequiredMusic(request.MusicPublicId),

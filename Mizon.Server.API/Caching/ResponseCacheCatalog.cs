@@ -46,6 +46,8 @@ public static class ResponseCacheCatalog
         ["GET /Musics/MusicReactionTypes"] = Shared<MusicReactionTypesOperation>(3600, ResponseCacheDomain.Taxonomies),
         ["GET /Musics/MusicGenreTypes"] = Shared<MusicGenreTypesOperation>(300, ResponseCacheDomain.MusicContent, ResponseCacheDomain.Taxonomies),
         // These active catalog rows include aggregate likes, but no account or playback state.
+        ["GET /Musics/MusicAlbumDetails"] = Shared<MusicAlbumDetailsOperation>(300, ResponseCacheDomain.MusicContent,
+            ResponseCacheDomain.MusicLikes, ResponseCacheDomain.Profiles) with { VaryByDevice = false },
         ["GET /Musics/MusicAlbumMusics"] = Shared<MusicAlbumMusicsOperation>(300, ResponseCacheDomain.MusicContent,
             ResponseCacheDomain.MusicLikes, ResponseCacheDomain.Profiles, ResponseCacheDomain.Taxonomies) with { VaryByDevice = false },
         ["GET /Musics/MusicContributorMusics"] = Shared<MusicContributorMusicsOperation>(180, ResponseCacheDomain.MusicContent,

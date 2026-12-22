@@ -26,6 +26,7 @@ language. Explicitly shared server catalogs still require authentication.
 | Musics/MusicReactions | GET | 5 s | 3 s | Account + session |
 | Musics/MusicReactionTypes | GET | 1 h | 15 min | Shared |
 | Musics/MusicGenreTypes | GET | 5 min | 3 min | Shared |
+| Musics/MusicAlbumDetails | GET | 5 min | 2 min | Shared active album tracks and music videos, varied by album, page and language. |
 | Musics/MusicAlbumMusics | GET | 5 min | 2 min | Shared active album cards. Varies by track and language. |
 | Musics/MusicContributorMusics | GET | 3 min | 1 min | Shared active singer catalog. Varies by track and language. |
 | Musics/MusicComments | GET | 15 s | 8 s | Account + session |
