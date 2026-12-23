@@ -1,4 +1,4 @@
-﻿namespace Mizon.Server.Logic.Operations.Musics;
+namespace Mizon.Server.Logic.Operations.Musics;
 
 public sealed class MusicLyricOperation(MizonDatabaseContext mizonDatabaseContext)
     : IApiOperation<MusicLyricRequest, MusicLyricResponse>
@@ -11,6 +11,8 @@ public sealed class MusicLyricOperation(MizonDatabaseContext mizonDatabaseContex
               .Select(m => new
               {
                   m.Id,
+                  OriginalLanguageId = m.MusicLanguages.OrderBy(language => language.Id)
+                      .Select(language => (byte?)language.LanguageId).FirstOrDefault(),
               })
               .FirstOrDefaultAsync(cancellationToken);
 
@@ -29,9 +31,11 @@ public sealed class MusicLyricOperation(MizonDatabaseContext mizonDatabaseContex
         var musicLyricLanguageResponses = await mizonDatabaseContext.MusicLyrics
            .AsNoTracking()
            .Where(m => m.MusicId == music.Id)
-           .Select(m => new MusicLyricLanguageResponse
+           .OrderBy(m => m.Id)
+           .Select(m => new
            {
                MusicLyricPublicId = m.PublicId,
+               m.LanguageId,
                LanguagePublicId = m.Language!.PublicId,
                LanguageTitle = m.Language.Title,
                LanguagePersianTitle = m.Language.PersianTitle,
@@ -43,7 +47,16 @@ public sealed class MusicLyricOperation(MizonDatabaseContext mizonDatabaseContex
         {
             Content = new()
             {
-                MusicLyricLanguages = musicLyricLanguageResponses
+                OriginalMusicLyricPublicId = musicLyricLanguageResponses
+                    .FirstOrDefault(lyric => lyric.LanguageId == music.OriginalLanguageId)?.MusicLyricPublicId
+                    ?? musicLyricLanguageResponses.FirstOrDefault()?.MusicLyricPublicId,
+                MusicLyricLanguages = musicLyricLanguageResponses.Select(lyric => new MusicLyricLanguageResponse
+                {
+                    MusicLyricPublicId = lyric.MusicLyricPublicId,
+                    LanguagePublicId = lyric.LanguagePublicId,
+                    LanguageTitle = lyric.LanguageTitle,
+                    LanguagePersianTitle = lyric.LanguagePersianTitle
+                }).ToList()
             }
         };
     }

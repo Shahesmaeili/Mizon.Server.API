@@ -37,3 +37,12 @@ own allocation or throughput evidence before a conversion.
 Review the cache-hit and cache-miss paths together. Check allocations on the
 hot path, and exercise pending work, cancellation and the existing consumer
 contract. Keep source-generated JSON and test NativeAOT where supported.
+
+## Original and translated track lyrics
+
+`GET /Musics/MusicLyric` includes the public ID of the original lyric where
+available. It prefers the track's first registered recording language and
+falls back to the earliest lyric for older catalog entries. Each language
+reuses existing `MusicLyrics` storage, and corresponding translated lines
+use the original line order. Both lyric GET operations retain their existing
+validation and existing cache policies in the music content domain (60 minutes on the server and 10 minutes in the SDK).
